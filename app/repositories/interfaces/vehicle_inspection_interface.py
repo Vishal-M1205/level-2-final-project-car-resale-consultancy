@@ -67,3 +67,7 @@ class VehicleInspectionInterface(ABC):
         report_data: VehicleInspectionDetailSubmission,
     ) -> VehicleInspection:
         pass
+
+    @abstractmethod
+    async def unclaim_pending_inspections_by_consultant_id(self, consultant_id: int) -> list[int]:
+        pass

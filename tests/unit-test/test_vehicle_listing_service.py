@@ -75,3 +75,40 @@ async def test_patch_listing_already_sold_bad_request(mock_session, mock_admin_u
     with pytest.raises(BadRequestException) as exc_info:
         await service.patch_listing(listing_id=1, patch_data=patch_req, user=mock_admin_user)
     assert "already been sold" in str(exc_info.value.detail).lower()
+
+
+@pytest.mark.asyncio
+async def test_patch_listing_empty_payload_bad_request(mock_session, mock_admin_user):
+    service = VehicleListingService(
+        session=mock_session,
+        vehicle_listing_repository=AsyncMock(),
+        vehicle_repository=AsyncMock(),
+    )
+    with pytest.raises(BadRequestException) as exc_info:
+        await service.patch_listing(
+            listing_id=1, patch_data=ListingPatchRequest(), user=mock_admin_user
+        )
+    assert "no fields provided" in str(exc_info.value.detail).lower()
+
+
+@pytest.mark.asyncio
+async def test_patch_listing_deactivated_vehicle_bad_request(mock_session, mock_admin_user):
+    mock_listing_repo = AsyncMock()
+    mock_listing_repo.get_listing_by_id.return_value = VehicleListing(
+        id=1,
+        status="INACTIVE",
+        vehicle=Vehicle(id=10, status="deactivated"),
+    )
+
+    service = VehicleListingService(
+        session=mock_session,
+        vehicle_listing_repository=mock_listing_repo,
+        vehicle_repository=AsyncMock(),
+    )
+    with pytest.raises(BadRequestException) as exc_info:
+        await service.patch_listing(
+            listing_id=1,
+            patch_data=ListingPatchRequest(status="ACTIVE"),
+            user=mock_admin_user,
+        )
+    assert "deactivated" in str(exc_info.value.detail).lower()

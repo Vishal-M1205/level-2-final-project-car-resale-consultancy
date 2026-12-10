@@ -231,9 +231,9 @@ class ResaleTransactionService:
                 )
 
             vehicle = await self.vehicle_repository.get_vehicle_by_id(listing.vehicle_id)
-            if not vehicle or vehicle.status == "deactivated":
+            if not vehicle or vehicle.status != "approved":
                 raise BadRequestException(
-                    "Associated vehicle is not valid or has been deactivated."
+                    "Associated vehicle must be in 'approved' status to record a sale."
                 )
 
             buyer = await self.user_repository.get_user_by_id(request.buyer_id)
@@ -248,8 +248,12 @@ class ResaleTransactionService:
             consultant = None
             if request.consultant_id is not None:
                 consultant = await self.user_repository.get_user_by_id(request.consultant_id)
-                if not consultant:
-                    raise NotFoundException("Consultant not found.")
+                if not consultant or not consultant.is_active:
+                    raise NotFoundException("Consultant not found or is inactive.")
+                if consultant.role not in ("CONSULTANT", "ADMIN"):
+                    raise BadRequestException(
+                        "Assigned consultant must have CONSULTANT or ADMIN role."
+                    )
 
             seller = await self.user_repository.get_user_by_id(vehicle.seller_id)
 
@@ -328,20 +332,30 @@ class ResaleTransactionService:
             if tx.status == "CANCELLED" and update_dict.get("status") != "CANCELLED":
                 raise BadRequestException("Cannot modify a cancelled resale transaction.")
 
+            if update_dict.get("status") == "CANCELLED" and tx.status == "DELIVERED":
+                raise BadRequestException(
+                    "Cannot cancel a transaction that has already been delivered."
+                )
+
             # If cancelling transaction, restore listing to ACTIVE and vehicle to approved
             if update_dict.get("status") == "CANCELLED" and tx.status != "CANCELLED":
-                await self.vehicle_listing_repository.update_listing(
-                    listing_id=tx.listing_id,
-                    status="ACTIVE",
-                )
                 vehicle = None
                 if tx.listing and tx.listing.vehicle_id:
                     vehicle = await self.vehicle_repository.get_vehicle_by_id(tx.listing.vehicle_id)
+                    if vehicle and vehicle.status == "deactivated":
+                        raise BadRequestException(
+                            "Cannot cancel transaction for a deactivated vehicle."
+                        )
                     if vehicle:
                         await self.vehicle_repository.update_vehicle_status(
                             vehicle_id=vehicle.id,
                             status="approved",
                         )
+
+                await self.vehicle_listing_repository.update_listing(
+                    listing_id=tx.listing_id,
+                    status="ACTIVE",
+                )
 
                 buyer = tx.buyer or await self.user_repository.get_user_by_id(tx.buyer_id)
                 seller = tx.seller or await self.user_repository.get_user_by_id(tx.seller_id)

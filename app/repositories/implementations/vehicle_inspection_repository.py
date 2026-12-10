@@ -231,3 +231,16 @@ class VehicleInspectionRepository(VehicleInspectionInterface):
 
         await self.session.refresh(updated_inspection, ["vehicle"])
         return updated_inspection
+
+    async def unclaim_pending_inspections_by_consultant_id(self, consultant_id: int) -> list[int]:
+        stmnt = (
+            update(VehicleInspection)
+            .where(
+                VehicleInspection.consultant_id == consultant_id,
+                VehicleInspection.status == "PENDING",
+            )
+            .values(consultant_id=None, updated_at=func.now())
+            .returning(VehicleInspection.id)
+        )
+        result = await self.session.execute(stmnt)
+        return list(result.scalars().all())

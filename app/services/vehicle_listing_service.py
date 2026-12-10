@@ -47,6 +47,10 @@ class VehicleListingService:
                 "Cannot manually set status to 'SOLD'. Listings automatically transition to 'SOLD' when a resale transaction is completed."
             )
 
+        update_fields = patch_data.model_dump(exclude_unset=True)
+        if not update_fields:
+            raise BadRequestException("No fields provided for update.")
+
         async with self.session.begin():
             listing = await self.vehicle_listing_repository.get_listing_by_id(listing_id)
             if not listing:
@@ -54,6 +58,11 @@ class VehicleListingService:
 
             if listing.status == "SOLD":
                 raise BadRequestException("Cannot modify a listing that has already been sold.")
+
+            if listing.vehicle and listing.vehicle.status in ("deactivated", "rejected", "sold"):
+                raise BadRequestException(
+                    f"Cannot modify listing for a vehicle in '{listing.vehicle.status}' status."
+                )
 
             updated = await self.vehicle_listing_repository.update_listing(
                 listing_id=listing_id,

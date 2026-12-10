@@ -202,6 +202,8 @@ class VehicleInspectionService:
 
             await self.vehicle_inspection_repository.cancel_inspection(inspection_id)
             await self.vehicle_repository.update_vehicle_status(vehicle.id, "rejected")
+            if self.vehicle_listing_repository:
+                await self.vehicle_listing_repository.deactivate_listing(vehicle.id)
 
             return {
                 "inspection_id": inspection_id,
@@ -221,7 +223,7 @@ class VehicleInspectionService:
 
         consultant_id: int | None = None
         if current_user.role == "CONSULTANT":
-            if filters.mine:
+            if filters.mine or filters.is_claimed is True:
                 consultant_id = current_user.id
             elif filters.consultant_id is not None:
                 if filters.consultant_id != current_user.id:

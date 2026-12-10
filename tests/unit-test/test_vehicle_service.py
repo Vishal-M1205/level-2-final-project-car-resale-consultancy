@@ -9,7 +9,9 @@ from app.exceptions import (
     ForbiddenException,
     NotFoundException,
 )
+from app.models.user import User
 from app.models.vehicle import Vehicle
+from app.models.vehicle_inspection import VehicleInspection
 from app.schemas.vehicle import (
     VehicleDecisionRequest,
     VehicleSubmission,
@@ -168,3 +170,56 @@ async def test_admin_decision_non_admin_forbidden(mock_session, mock_customer_us
             decision=VehicleDecisionRequest(action="APPROVED"),
             admin_user=mock_customer_user,
         )
+
+
+@pytest.mark.asyncio
+async def test_admin_decision_already_approved_bad_request(mock_session, mock_admin_user):
+    mock_vehicle_repo = AsyncMock()
+    mock_vehicle_repo.get_vehicle_by_id.return_value = Vehicle(id=1, seller_id=2, status="approved")
+    service = VehicleService(
+        session=mock_session,
+        vehicle_repository=mock_vehicle_repo,
+        vehicle_inspection_repository=AsyncMock(),
+        vehicle_listing_repository=AsyncMock(),
+        vehicle_document_repository=AsyncMock(),
+        user_repository=AsyncMock(),
+        email_service=AsyncMock(),
+    )
+    with pytest.raises(BadRequestException) as exc_info:
+        await service.admin_vehicle_decision(
+            vehicle_id=1,
+            decision=VehicleDecisionRequest(action="APPROVED"),
+            admin_user=mock_admin_user,
+        )
+    assert "submitted" in str(exc_info.value.detail).lower()
+
+
+@pytest.mark.asyncio
+async def test_admin_decision_deactivated_seller_bad_request(mock_session, mock_admin_user):
+    mock_vehicle_repo = AsyncMock()
+    mock_vehicle_repo.get_vehicle_by_id.return_value = Vehicle(
+        id=1, seller_id=2, status="submitted"
+    )
+    mock_inspection_repo = AsyncMock()
+    mock_inspection_repo.get_inspection_by_vehicle_id.return_value = VehicleInspection(
+        id=1, vehicle_id=1, status="COMPLETED", estimated_market_value=Decimal("500000.00")
+    )
+    mock_user_repo = AsyncMock()
+    mock_user_repo.get_user_by_id.return_value = User(id=2, is_active=False)
+
+    service = VehicleService(
+        session=mock_session,
+        vehicle_repository=mock_vehicle_repo,
+        vehicle_inspection_repository=mock_inspection_repo,
+        vehicle_listing_repository=AsyncMock(),
+        vehicle_document_repository=AsyncMock(),
+        user_repository=mock_user_repo,
+        email_service=AsyncMock(),
+    )
+    with pytest.raises(BadRequestException) as exc_info:
+        await service.admin_vehicle_decision(
+            vehicle_id=1,
+            decision=VehicleDecisionRequest(action="APPROVED"),
+            admin_user=mock_admin_user,
+        )
+    assert "deactivated seller" in str(exc_info.value.detail).lower()

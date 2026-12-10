@@ -157,3 +157,37 @@ async def test_login_deactivated_account(mock_session):
     with pytest.raises(ForbiddenException) as exc_info:
         await service.login(login_data)
     assert "deactivated" in str(exc_info.value.detail).lower()
+
+
+@pytest.mark.asyncio
+async def test_register_user_succeeds_even_if_email_fails(mock_session):
+    mock_user_repo = AsyncMock()
+    mock_user_repo.get_user_by_email.return_value = None
+    mock_user_repo.get_user_by_phone.return_value = None
+    expected_user = User(
+        id=11, name="Bob Doe", email="bob@example.com", phone="9876543219", role="CUSTOMER"
+    )
+    mock_user_repo.register_user.return_value = expected_user
+
+    mock_email_service = AsyncMock()
+    mock_email_service.send_mail.side_effect = RuntimeError("Mailjet down")
+
+    service = AuthService(
+        session=mock_session,
+        user_repository=mock_user_repo,
+        email_service=mock_email_service,
+    )
+    user_data = RegisterUser(
+        name="Bob Doe",
+        email="bob@example.com",
+        password="Password@123",
+        phone="9876543219",
+        age=30,
+        gender="MALE",
+        address_line_1="123 Street",
+        district="Chennai",
+        state="Tamil Nadu",
+        pincode="600001",
+    )
+    result = await service.register_user(user_data)
+    assert result.id == 11

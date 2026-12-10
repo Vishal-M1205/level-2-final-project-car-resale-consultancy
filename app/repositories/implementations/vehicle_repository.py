@@ -120,3 +120,16 @@ class VehicleRepository(VehicleInterface):
         )
         result = await self.session.execute(stmnt)
         return result.scalar_one_or_none()
+
+    async def deactivate_vehicles_by_seller_id(self, seller_id: int) -> list[int]:
+        stmnt = (
+            update(Vehicle)
+            .where(
+                Vehicle.seller_id == seller_id,
+                Vehicle.status.notin_(("sold", "deactivated")),
+            )
+            .values(status="deactivated", updated_at=func.now())
+            .returning(Vehicle.id)
+        )
+        result = await self.session.execute(stmnt)
+        return list(result.scalars().all())

@@ -152,7 +152,7 @@ class VehicleUpdate(BaseModel):
     def validate_registration_number(cls, value: str | None) -> str | None:
         if value is not None:
             reg_number = re.sub(r"[\s\-]", "", value).upper()
-            if not re.match(r"^[A-Z0-9]{4,15}$", reg_number):
+            if not re.match(r"^[A-Z0-9]{10}$", reg_number):
                 raise ValueError("Invalid registration number format")
             return reg_number
         return value

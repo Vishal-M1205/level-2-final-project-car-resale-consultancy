@@ -1,0 +1,75 @@
+:root {
+    --primary-dark: #1a365d;
+    --primary-accent: #2b6cb0;
+    --surface-bg: #f8fafc;
+    --text-muted: #64748b;
+}
+
+body {
+    background-color: var(--surface-bg);
+    color: #1e293b;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.text-primary-dark {
+    color: var(--primary-dark);
+}
+
+.btn-primary {
+    background-color: var(--primary-dark);
+    border-color: var(--primary-dark);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--primary-accent);
+    border-color: var(--primary-accent);
+}
+
+.navbar .nav-link {
+    color: #334155;
+    font-weight: 500;
+}
+
+.navbar .nav-link:hover {
+    color: var(--primary-accent);
+}
+
+.hero-section {
+    background-color: var(--surface-bg);
+}
+
+.hero-car-img {
+    max-height: 360px;
+    object-fit: contain;
+}
+
+.feature-card {
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: #edf2f7;
+    color: var(--primary-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+}
+
+.step-number {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary-accent);
+}
+
+.cta-section {
+    background-color: var(--primary-dark);
+}
+
+#toast-container {
+    z-index: 1090;
+}

@@ -34,6 +34,10 @@ async def save_vehicle_document_file(file: UploadFile, vehicle_id: int) -> str:
     """
     validate_pdf_file(file)
 
+    content = await file.read()
+    if not content.startswith(b"%PDF-"):
+        raise BadRequestException("Invalid PDF file content.")
+
     target_directory = UPLOAD_DIR / str(vehicle_id)
     target_directory.mkdir(parents=True, exist_ok=True)
 
@@ -41,7 +45,6 @@ async def save_vehicle_document_file(file: UploadFile, vehicle_id: int) -> str:
     file_path = target_directory / unique_filename
 
     async with aiofiles.open(file_path, "wb") as out_file:
-        content = await file.read()
         await out_file.write(content)
 
     return str(file_path).replace("\\", "/")

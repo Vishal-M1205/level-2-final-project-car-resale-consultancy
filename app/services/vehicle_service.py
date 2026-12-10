@@ -55,37 +55,49 @@ class VehicleService:
         self, vehicle_details: VehicleSubmission, seller_id: int
     ) -> Vehicle:
         async with self.session.begin():
-            existing_vehicle = await self.vehicle_repository.get_vehicle_by_registration_number(
-                vehicle_details.registration_number
+            existing_vehicle = (
+                await self.vehicle_repository.get_vehicle_by_registration_number(
+                    vehicle_details.registration_number
+                )
             )
 
             if existing_vehicle:
-                raise ConflictException("Vehicle with this registration number already found")
+                raise ConflictException(
+                    "Vehicle with this registration number already found"
+                )
 
             submitted_vehicle = await self.vehicle_repository.insert_vehicle_details(
                 vehicle_details, seller_id
             )
 
-            await self.vehicle_inspection_repository.create_pending_inspection(submitted_vehicle.id)
+            await self.vehicle_inspection_repository.create_pending_inspection(
+                submitted_vehicle.id
+            )
 
             return submitted_vehicle
 
     async def get_vehicle_by_id(self, vehicle_id: int, user: User) -> Vehicle:
         async with self.session.begin():
-            vehicle_details = await self.vehicle_repository.get_vehicle_by_id(vehicle_id)
+            vehicle_details = await self.vehicle_repository.get_vehicle_by_id(
+                vehicle_id
+            )
 
             if not vehicle_details:
                 raise NotFoundException("No Vehicle found")
 
             if user.role == "CUSTOMER" and vehicle_details.seller_id != user.id:
-                raise ForbiddenException("You do not have permission to view this vehicle.")
+                raise ForbiddenException(
+                    "You do not have permission to view this vehicle."
+                )
 
             return vehicle_details
 
     async def get_all_vehicles(self, filters: VehicleFilterParams, user: User) -> dict:
         async with self.session.begin():
             seller_id = user.id if user.role == "CUSTOMER" else filters.seller_id
-            return await self.vehicle_repository.get_vehicles(filters=filters, seller_id=seller_id)
+            return await self.vehicle_repository.get_vehicles(
+                filters=filters, seller_id=seller_id
+            )
 
     async def update_vehicle_details(
         self,
@@ -114,12 +126,16 @@ class VehicleService:
                 )
 
             if vehicle.status == "deactivated":
-                raise BadRequestException("Cannot edit details for a deactivated vehicle.")
+                raise BadRequestException(
+                    "Cannot edit details for a deactivated vehicle."
+                )
 
             # Sellers can only update their own submitted vehicles
             if user.role != "ADMIN":
                 if vehicle.seller_id != user.id:
-                    raise ForbiddenException("You do not have permission to update this vehicle.")
+                    raise ForbiddenException(
+                        "You do not have permission to update this vehicle."
+                    )
 
                 if vehicle.status != "submitted":
                     raise BadRequestException(
@@ -180,7 +196,9 @@ class VehicleService:
             ]
         }
 
-    def _rejection_email_payload(self, seller: User, vehicle: Vehicle, reason: str) -> dict:
+    def _rejection_email_payload(
+        self, seller: User, vehicle: Vehicle, reason: str
+    ) -> dict:
         return {
             "Messages": [
                 {
@@ -223,7 +241,9 @@ class VehicleService:
         - REJECTED: Marks vehicle as 'rejected' and cascades deactivation to any existing listing.
         """
         if admin_user.role != "ADMIN":
-            raise ForbiddenException("Only Admins are authorized to approve or reject vehicles.")
+            raise ForbiddenException(
+                "Only Admins are authorized to approve or reject vehicles."
+            )
 
         email_payload = None
 
@@ -238,15 +258,18 @@ class VehicleService:
                 )
 
             if vehicle.status == "deactivated":
-                raise BadRequestException("Cannot change decision for a deactivated vehicle.")
+                raise BadRequestException(
+                    "Cannot change decision for a deactivated vehicle."
+                )
 
-            # 1. RESUBMIT flow: reopens rejected vehicle for a fresh inspection
             if decision.action == "RESUBMIT":
                 if vehicle.status != "rejected":
                     raise BadRequestException(
                         f"Cannot resubmit vehicle. Only rejected vehicles can be resubmitted (current status: '{vehicle.status}')."
                     )
-                await self.vehicle_repository.update_vehicle_status(vehicle_id, "submitted")
+                await self.vehicle_repository.update_vehicle_status(
+                    vehicle_id, "submitted"
+                )
                 await self.vehicle_inspection_repository.reset_inspection_for_resubmission(
                     vehicle_id
                 )
@@ -256,20 +279,30 @@ class VehicleService:
                     message="Vehicle has been successfully resubmitted for inspection.",
                 )
 
-            # 2. Pre-approval validation: inspection must be completed with valuation
-            inspection = await self.vehicle_inspection_repository.get_inspection_by_vehicle_id(
-                vehicle_id
+            if vehicle.status != "submitted":
+                raise BadRequestException(
+                    f"Cannot process '{decision.action}' for a vehicle in '{vehicle.status}' status. Only 'submitted' vehicles can be approved or rejected."
+                )
+
+            inspection = (
+                await self.vehicle_inspection_repository.get_inspection_by_vehicle_id(
+                    vehicle_id
+                )
             )
             if not inspection or inspection.status != "COMPLETED":
                 raise BadRequestException(
                     "Cannot process decision. Vehicle inspection has not been completed."
                 )
 
+            seller = None
             if self.user_repository:
                 seller = await self.user_repository.get_user_by_id(vehicle.seller_id)
 
-            # 3. APPROVED flow: verify mandatory documents (RC, INSURANCE, PUC)
             if decision.action == "APPROVED":
+                if seller and not seller.is_active:
+                    raise BadRequestException(
+                        "Cannot approve a vehicle belonging to a deactivated seller."
+                    )
                 if self.vehicle_document_repository:
                     documents = await self.vehicle_document_repository.get_documents_by_vehicle_id(
                         vehicle_id
@@ -282,19 +315,28 @@ class VehicleService:
                             f"Cannot approve vehicle. Missing required documents: {list(missing_docs)}."
                         )
 
-                if not inspection.estimated_market_value or inspection.estimated_market_value <= 0:
+                if (
+                    not inspection.estimated_market_value
+                    or inspection.estimated_market_value <= 0
+                ):
                     raise BadRequestException(
                         "Inspection report is missing a valid estimated market value."
                     )
 
                 # Update vehicle status to approved
-                await self.vehicle_repository.update_vehicle_status(vehicle_id, "approved")
+                await self.vehicle_repository.update_vehicle_status(
+                    vehicle_id, "approved"
+                )
 
-                listing_description = vehicle.description or "No description is mentioned"
+                listing_description = (
+                    vehicle.description or "No description is mentioned"
+                )
 
                 # Auto-create or reactivate marketplace listing synced to valuation
-                listing = await self.vehicle_listing_repository.get_listing_by_vehicle_id(
-                    vehicle.id
+                listing = (
+                    await self.vehicle_listing_repository.get_listing_by_vehicle_id(
+                        vehicle.id
+                    )
                 )
 
                 if not listing:
@@ -306,11 +348,13 @@ class VehicleService:
                     listing_id = new_listing.id
                     listed_price = new_listing.listed_price
                 else:
-                    updated_listing = await self.vehicle_listing_repository.update_listing(
-                        listing_id=listing.id,
-                        status="ACTIVE",
-                        listed_price=inspection.estimated_market_value,
-                        description=listing_description,
+                    updated_listing = (
+                        await self.vehicle_listing_repository.update_listing(
+                            listing_id=listing.id,
+                            status="ACTIVE",
+                            listed_price=inspection.estimated_market_value,
+                            description=listing_description,
+                        )
                     )
                     listing_id = updated_listing.id
                     listed_price = updated_listing.listed_price
@@ -332,7 +376,9 @@ class VehicleService:
 
             # 4. REJECTED flow: reject vehicle and cascade deactivation to listing
             elif decision.action == "REJECTED":
-                await self.vehicle_repository.update_vehicle_status(vehicle_id, "rejected")
+                await self.vehicle_repository.update_vehicle_status(
+                    vehicle_id, "rejected"
+                )
                 await self.vehicle_listing_repository.deactivate_listing(vehicle.id)
 
                 rejection_reason = (
@@ -379,11 +425,15 @@ class VehicleService:
                 raise BadRequestException("Vehicle is already deactivated.")
 
             if vehicle.status == "sold":
-                raise BadRequestException("Cannot delete a vehicle that has already been sold.")
+                raise BadRequestException(
+                    "Cannot delete a vehicle that has already been sold."
+                )
 
             if user.role != "ADMIN":
                 if vehicle.seller_id != user.id:
-                    raise ForbiddenException("You do not have permission to delete this vehicle.")
+                    raise ForbiddenException(
+                        "You do not have permission to delete this vehicle."
+                    )
 
                 if vehicle.status not in ("submitted", "rejected"):
                     raise BadRequestException(

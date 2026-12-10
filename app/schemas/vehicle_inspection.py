@@ -88,7 +88,7 @@ class VehicleInspectionDetailResponse(BaseModel):
     )
     condition: str | None = Field(
         default=None,
-        description="Overall vehicle condition (excellent, good, fair, poor)",
+        description="Overall vehicle condition (excellent, good, average, bad)",
         examples=["good"],
     )
     engine_condition: str | None = Field(
@@ -141,16 +141,16 @@ class PaginatedInspectionsResponse(BaseModel):
 
 class VehicleInspectionDetailSubmission(BaseModel):
     condition: str = Field(
-        description="Overall condition rating: excellent, good, fair, poor", examples=["good"]
+        description="Overall condition rating: excellent, good, average, bad", examples=["good"]
     )
     engine_condition: str = Field(
-        description="Engine rating: excellent, good, fair, poor", examples=["good"]
+        description="Engine rating: excellent, good, average, bad", examples=["good"]
     )
     exterior_condition: str = Field(
-        description="Exterior rating: excellent, good, fair, poor", examples=["good"]
+        description="Exterior rating: excellent, good, average, bad", examples=["good"]
     )
     interior_condition: str = Field(
-        description="Interior rating: excellent, good, fair, poor", examples=["excellent"]
+        description="Interior rating: excellent, good, average, bad", examples=["excellent"]
     )
     accident_history: bool = Field(
         description="Whether vehicle has an accident history", examples=[False]

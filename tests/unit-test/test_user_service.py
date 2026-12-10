@@ -99,3 +99,36 @@ async def test_get_my_profile_success(mock_session, mock_customer_user):
     user = await service.get_my_profile(current_user=mock_customer_user)
     assert user.id == mock_customer_user.id
     assert user.email == mock_customer_user.email
+
+
+@pytest.mark.asyncio
+async def test_soft_delete_cascades_to_vehicles_and_consultant_inspections(
+    mock_session, mock_admin_user
+):
+    target_consultant = User(id=5, email="c@example.com", role="CONSULTANT", is_active=True)
+    mock_user_repo = AsyncMock()
+    mock_user_repo.get_user_by_id.return_value = target_consultant
+    mock_listing_repo = AsyncMock()
+    mock_listing_repo.deactivate_listings_by_seller_id.return_value = [11]
+    mock_vehicle_repo = AsyncMock()
+    mock_inspection_repo = AsyncMock()
+
+    service = UserService(
+        session=mock_session,
+        user_repository=mock_user_repo,
+        vehicle_listing_repository=mock_listing_repo,
+        vehicle_repository=mock_vehicle_repo,
+        vehicle_inspection_repository=mock_inspection_repo,
+    )
+
+    result = await service.soft_delete_user(
+        user_id=target_consultant.id, current_user=mock_admin_user
+    )
+    assert result["is_active"] is False
+    assert result["deactivated_listings_count"] == 1
+    mock_vehicle_repo.deactivate_vehicles_by_seller_id.assert_called_once_with(
+        seller_id=target_consultant.id
+    )
+    mock_inspection_repo.unclaim_pending_inspections_by_consultant_id.assert_called_once_with(
+        consultant_id=target_consultant.id
+    )

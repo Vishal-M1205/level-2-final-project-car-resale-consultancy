@@ -37,3 +37,7 @@ class VehicleInterface(ABC):
     @abstractmethod
     async def deactivate_vehicle(self, vehicle_id: int) -> Vehicle | None:
         pass
+
+    @abstractmethod
+    async def deactivate_vehicles_by_seller_id(self, seller_id: int) -> list[int]:
+        pass

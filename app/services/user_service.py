@@ -8,6 +8,10 @@ from app.exceptions import (
 )
 from app.models.user import User
 from app.repositories.interfaces.user_interface import UserInterface
+from app.repositories.interfaces.vehicle_inspection_interface import (
+    VehicleInspectionInterface,
+)
+from app.repositories.interfaces.vehicle_interface import VehicleInterface
 from app.repositories.interfaces.vehicle_listing_interface import (
     VehicleListingInterface,
 )
@@ -20,10 +24,14 @@ class UserService:
         session: AsyncSession,
         user_repository: UserInterface,
         vehicle_listing_repository: VehicleListingInterface,
+        vehicle_repository: VehicleInterface | None = None,
+        vehicle_inspection_repository: VehicleInspectionInterface | None = None,
     ):
         self.session = session
         self.user_repository = user_repository
         self.vehicle_listing_repository = vehicle_listing_repository
+        self.vehicle_repository = vehicle_repository
+        self.vehicle_inspection_repository = vehicle_inspection_repository
 
     async def get_users(self, filters: UserFilterParams, current_user: User) -> dict:
         if current_user.role != "ADMIN":
@@ -87,6 +95,18 @@ class UserService:
                     seller_id=user_id
                 )
             )
+
+            # Cascade: deactivate non-sold vehicles owned by this user
+            if self.vehicle_repository:
+                await self.vehicle_repository.deactivate_vehicles_by_seller_id(seller_id=user_id)
+
+            # Cascade: release any pending inspections claimed by a deactivated consultant
+            if self.vehicle_inspection_repository and target_user.role == "CONSULTANT":
+                await (
+                    self.vehicle_inspection_repository.unclaim_pending_inspections_by_consultant_id(
+                        consultant_id=user_id
+                    )
+                )
 
             return {
                 "user_id": user_id,

@@ -73,7 +73,11 @@ class AuthService:
             )
             registered_user = await self.user_repository.register_user(user)
         payload = self._signup_mail_payload(user.email)
-        await self.email_service.send_mail(payload)
+        if self.email_service:
+            try:
+                await self.email_service.send_mail(payload)
+            except Exception:
+                pass
         return registered_user
 
     async def register_user(self, user_data: RegisterUser) -> User:

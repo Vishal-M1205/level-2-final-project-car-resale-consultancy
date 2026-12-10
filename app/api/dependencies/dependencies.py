@@ -196,8 +196,18 @@ def get_user_service(
     vehicle_listing_repository: Annotated[
         VehicleListingInterface, Depends(get_vehicle_listing_repository)
     ],
+    vehicle_repository: Annotated[VehicleInterface, Depends(get_vehicle_repository)],
+    vehicle_inspection_repository: Annotated[
+        VehicleInspectionInterface, Depends(get_vehicle_inspection_repository)
+    ],
 ) -> UserService:
-    return UserService(session, user_repository, vehicle_listing_repository)
+    return UserService(
+        session,
+        user_repository,
+        vehicle_listing_repository,
+        vehicle_repository,
+        vehicle_inspection_repository,
+    )
 
 
 async def get_current_user(

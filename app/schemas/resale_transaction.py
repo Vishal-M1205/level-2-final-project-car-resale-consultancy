@@ -47,7 +47,9 @@ class TransactionUserResponse(BaseModel):
     id: int = Field(description="User identifier", examples=[3])
     name: str = Field(description="Full user name", examples=["Buyer Bob"])
     email: str = Field(description="Email address", examples=["buyer@example.com"])
-    phone: str = Field(description="Contact mobile phone number", examples=["9876543210"])
+    phone: str = Field(
+        description="Contact mobile phone number", examples=["9876543210"]
+    )
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -57,13 +59,19 @@ class ResaleTransactionResponse(BaseModel):
     listing_id: int = Field(description="Associated listing ID", examples=[1])
     buyer_id: int = Field(description="Buyer user ID", examples=[3])
     seller_id: int = Field(description="Seller user ID", examples=[2])
-    consultant_id: int | None = Field(default=None, description="Consultant user ID", examples=[4])
-    final_price: Decimal = Field(description="Final sale price", examples=[Decimal("840000.00")])
-    status: str = Field(
-        description="Transaction status: PENDING, COMPLETED, DELIVERED, CANCELLED",
-        examples=["COMPLETED"],
+    consultant_id: int | None = Field(
+        default=None, description="Consultant user ID", examples=[4]
     )
-    delivery_date: datetime | None = Field(default=None, description="Delivery timestamp")
+    final_price: Decimal = Field(
+        description="Final sale price", examples=[Decimal("840000.00")]
+    )
+    status: str = Field(
+        description="Transaction status: CONFIRMED, DELIVERED, CANCELLED",
+        examples=["CONFIRMED"],
+    )
+    delivery_date: datetime | None = Field(
+        default=None, description="Delivery timestamp"
+    )
     delivery_notes: str | None = Field(
         default=None,
         description="Delivery remarks",
@@ -71,14 +79,18 @@ class ResaleTransactionResponse(BaseModel):
     )
     created_at: datetime = Field(description="Transaction logged timestamp")
     updated_at: datetime = Field(description="Transaction last updated timestamp")
-    buyer: TransactionUserResponse | None = Field(default=None, description="Buyer profile summary")
+    buyer: TransactionUserResponse | None = Field(
+        default=None, description="Buyer profile summary"
+    )
     seller: TransactionUserResponse | None = Field(
         default=None, description="Seller profile summary"
     )
     consultant: TransactionUserResponse | None = Field(
         default=None, description="Consultant profile summary"
     )
-    listing: ListingResponse | None = Field(default=None, description="Vehicle listing details")
+    listing: ListingResponse | None = Field(
+        default=None, description="Vehicle listing details"
+    )
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -86,11 +98,15 @@ class ResaleTransactionResponse(BaseModel):
 class TransactionFilterParams(BaseModel):
     status: str | None = Field(
         default=None,
-        description="Filter transactions by status: PENDING, COMPLETED, DELIVERED, CANCELLED",
-        examples=["COMPLETED"],
+        description="Filter transactions by status: CONFIRMED, DELIVERED, CANCELLED",
+        examples=["CONFIRMED"],
     )
-    page: int = Field(default=1, ge=1, description="Page index (starts at 1)", examples=[1])
-    limit: int = Field(default=10, ge=1, le=50, description="Page size limit", examples=[10])
+    page: int = Field(
+        default=1, ge=1, description="Page index (starts at 1)", examples=[1]
+    )
+    limit: int = Field(
+        default=10, ge=1, le=50, description="Page size limit", examples=[10]
+    )
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -102,7 +118,9 @@ class PaginatedTransactionsResponse(BaseModel):
     page: int = Field(description="Current page index", examples=[1])
     limit: int = Field(description="Transaction items per page", examples=[10])
     total_pages: int = Field(description="Total pages available", examples=[1])
-    total_transactions: int = Field(description="Total matching transactions count", examples=[5])
+    total_transactions: int = Field(
+        description="Total matching transactions count", examples=[5]
+    )
 
 
 class ResaleTransactionPatchRequest(BaseModel):
