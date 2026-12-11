@@ -236,7 +236,7 @@
 
     <!-- Customer Signup Modal -->
     <div class="modal fade" id="signupModal" tabindex="-1" aria-labelledby="signupModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-dialog modal-lg  modal-dialog-centered ">
             <div class="modal-content">
                 <div class="modal-header border-0 pb-0">
                     <div>
@@ -269,9 +269,9 @@
                                     pattern="[6-9][0-9]{9}" placeholder="9876543210" required>
                             </div>
                             <div class="col-md-6">
-                                <label for="signupAge" class="form-label">Age</label>
-                                <input type="number" class="form-control" id="signupAge" name="age" min="18" max="100"
-                                    required>
+                                <label for="signupDob" class="form-label">Date of Birth</label>
+                                <input type="date" class="form-control" id="signupDob" name="dob" required>
+                                <div class="form-text">Must be at least 18 years old.</div>
                             </div>
                             <div class="col-md-6">
                                 <label for="signupGender" class="form-label">Gender</label>
@@ -328,9 +328,14 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.22.1/jquery.validate.min.js"
         integrity="sha512-qu7dMuIm2f0KcKZ3BOoP4c+Hn+r4E8PbD2Ro4rmKsOyheCxcwhzQpf6SojA76dn+owqfANzfTFUTkGA+HpHjOA=="
         crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.22.1/additional-methods.js"
+        integrity="sha512-QZ4rgkA68/da45qwy+zjqEorpCZujto2TzNfhBezyfwBrIkVXHR5CPwvcBrSjlb8QGvdpmGc0FwXkz0LQXG98w=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/js/toastr.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
-    <script src="./scripts/server.js"></script>
+    <script src="./scripts/api.js"></script>
+    <script src="./scripts/utils.js"></script>
+    <script src="./scripts/auth.js"></script>
 </body>
 
 </html>

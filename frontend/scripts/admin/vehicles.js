@@ -1,0 +1,241 @@
+$(document).ready(function () {
+    const auth = requireRole(["ADMIN"]);
+    if (!auth) return;
+
+    let currentPage = 1;
+    let totalPages = 1;
+
+    async function loadVehicles() {
+        const params = new URLSearchParams({ page: String(currentPage), limit: "10" });
+        const status = $("#filterVehicleStatus").val();
+        const brand = $("#filterVehicleBrand").val().trim();
+        const fuel = $("#filterVehicleFuel").val();
+        const transmission = $("#filterVehicleTransmission").val();
+        const sellerId = $("#filterVehicleSellerId").val().trim();
+
+        if (status) params.set("status", status);
+        if (brand) params.set("brand", brand);
+        if (fuel) params.set("fuel_type", fuel);
+        if (transmission) params.set("transmission", transmission);
+        if (sellerId) params.set("seller_id", sellerId);
+
+        try {
+            const res = await authFetch(`${API_ENDPOINTS.VEHICLES.LIST}?${params.toString()}`);
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                toastr.error(extractErrorMessage(data, "Failed to load vehicles."));
+                return;
+            }
+            totalPages = data.total_pages || 1;
+            renderVehiclesTable(data.vehicles || []);
+            $("#vehiclesPaginationInfo").text(
+                `Page ${data.page} of ${Math.max(totalPages, 1)} (${data.total_vehicles} vehicles)`
+            );
+            $("#prevVehiclesPage").prop("disabled", currentPage <= 1);
+            $("#nextVehiclesPage").prop("disabled", currentPage >= totalPages);
+        } catch {
+            toastr.error("Unable to fetch vehicles.");
+        }
+    }
+
+    function renderVehiclesTable(vehicles) {
+        const $tbody = $("#vehiclesTableBody");
+        if (!vehicles.length) {
+            $tbody.html('<tr><td colspan="8" class="text-center text-muted py-4">No vehicles found.</td></tr>');
+            return;
+        }
+
+        const rows = vehicles
+            .map((v) => {
+                const canDecide = v.status === "submitted" || v.status === "rejected";
+                const decisionBtn = canDecide
+                    ? `<button class="btn btn-outline-success btn-sm decision-btn" data-id="${v.id}" data-status="${v.status}" title="Decision">
+                           <i class="fa-solid fa-gavel"></i>
+                       </button>`
+                    : "";
+                const deleteBtn =
+                    v.status !== "sold" && v.status !== "deactivated"
+                        ? `<button class="btn btn-outline-danger btn-sm delete-vehicle-btn" data-id="${v.id}" title="Deactivate">
+                               <i class="fa-solid fa-trash"></i>
+                           </button>`
+                        : "";
+
+                return `
+                <tr>
+                    <td>#${v.id}</td>
+                    <td>${escapeHtml(v.brand)} ${escapeHtml(v.model)} ${escapeHtml(v.variant || "")}</td>
+                    <td><code>${escapeHtml(v.registration_number)}</code></td>
+                    <td>${v.manufacturing_year}</td>
+                    <td>${escapeHtml(v.fuel_type)} / ${escapeHtml(v.transmission)}</td>
+                    <td>${formatCurrency(v.expected_price)}</td>
+                    <td>${renderStatusBadge(v.status)}</td>
+                    <td class="text-end text-nowrap">
+                        <button class="btn btn-outline-primary btn-sm view-vehicle-btn" data-id="${v.id}" title="View Details & Docs">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                        ${decisionBtn}
+                        ${deleteBtn}
+                    </td>
+                </tr>`;
+            })
+            .join("");
+
+        $tbody.html(rows);
+    }
+
+    $("#vehicleFilterForm").on("submit", function (e) {
+        e.preventDefault();
+        currentPage = 1;
+        loadVehicles();
+    });
+
+    $("#resetVehicleFilters").on("click", function () {
+        $("#vehicleFilterForm")[0].reset();
+        currentPage = 1;
+        loadVehicles();
+    });
+
+    $("#prevVehiclesPage").on("click", function () {
+        if (currentPage > 1) {
+            currentPage--;
+            loadVehicles();
+        }
+    });
+
+    $("#nextVehiclesPage").on("click", function () {
+        if (currentPage < totalPages) {
+            currentPage++;
+            loadVehicles();
+        }
+    });
+
+    // View Details & Documents
+    $(document).on("click", ".view-vehicle-btn", async function () {
+        const vehicleId = $(this).data("id");
+        $("#vehicleDetailsContent").html('<p class="text-muted mb-0">Loading...</p>');
+        const modal = new bootstrap.Modal(document.getElementById("vehicleDetailsModal"));
+        modal.show();
+
+        try {
+            const [vRes, dRes] = await Promise.all([
+                authFetch(API_ENDPOINTS.VEHICLES.BY_ID(vehicleId)),
+                authFetch(API_ENDPOINTS.VEHICLES.DOCUMENTS(vehicleId)),
+            ]);
+            const v = await vRes.json().catch(() => null);
+            const docs = dRes.ok ? await dRes.json() : [];
+
+            if (!vRes.ok || !v) {
+                $("#vehicleDetailsContent").html('<p class="text-danger mb-0">Failed to load vehicle.</p>');
+                return;
+            }
+
+            const docsHtml = docs.length
+                ? docs
+                      .map(
+                          (d) =>
+                              `<li class="list-group-item d-flex justify-content-between align-items-center">
+                                  <span><strong>${escapeHtml(d.document_type)}</strong> - ${escapeHtml(d.original_filename)}</span>
+                                  <span class="text-muted small">${formatDate(d.uploaded_at)}</span>
+                               </li>`
+                      )
+                      .join("")
+                : '<li class="list-group-item text-muted">No documents uploaded yet.</li>';
+
+            $("#vehicleDetailsContent").html(`
+                <div class="row g-2 mb-3 small">
+                    <div class="col-md-6"><strong>Brand / Model:</strong> ${escapeHtml(v.brand)} ${escapeHtml(v.model)}</div>
+                    <div class="col-md-6"><strong>Reg. Number:</strong> ${escapeHtml(v.registration_number)}</div>
+                    <div class="col-md-6"><strong>Seller ID:</strong> #${v.seller_id}</div>
+                    <div class="col-md-6"><strong>Status:</strong> ${renderStatusBadge(v.status)}</div>
+                    <div class="col-md-6"><strong>Expected Price:</strong> ${formatCurrency(v.expected_price)}</div>
+                    <div class="col-md-6"><strong>Driven:</strong> ${v.kilometers_driven} km (${v.ownership_count} owner)</div>
+                    <div class="col-12"><strong>Description:</strong> ${escapeHtml(v.description || "-")}</div>
+                </div>
+                <h6 class="fw-bold text-primary-dark">Uploaded Documents</h6>
+                <ul class="list-group list-group-flush border rounded">${docsHtml}</ul>
+            `);
+        } catch {
+            $("#vehicleDetailsContent").html('<p class="text-danger mb-0">Unable to reach server.</p>');
+        }
+    });
+
+    // Open Decision Modal
+    $(document).on("click", ".decision-btn", function () {
+        const vehicleId = $(this).data("id");
+        const status = $(this).data("status");
+        $("#decisionVehicleId").val(vehicleId);
+        $("#decisionReason").val("");
+
+        if (status === "rejected") {
+            $("#decisionAction").val("RESUBMIT");
+        } else {
+            $("#decisionAction").val("APPROVED");
+        }
+        new bootstrap.Modal(document.getElementById("vehicleDecisionModal")).show();
+    });
+
+    $("#vehicleDecisionForm").on("submit", function (e) {
+        e.preventDefault();
+        const vehicleId = $("#decisionVehicleId").val();
+        const action = $("#decisionAction").val();
+        const reason = $("#decisionReason").val().trim();
+        const $btn = $("#decisionSubmitBtn");
+        $btn.prop("disabled", true).text("Submitting...");
+
+        (async () => {
+            try {
+                const res = await authFetch(API_ENDPOINTS.VEHICLES.DECISION(vehicleId), {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        action,
+                        rejection_reason: reason || null,
+                    }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    toastr.error(extractErrorMessage(data, "Decision failed."));
+                    return;
+                }
+                bootstrap.Modal.getInstance(document.getElementById("vehicleDecisionModal"))?.hide();
+                toastr.success(data.message || "Decision applied.");
+                loadVehicles();
+            } catch {
+                toastr.error("Unable to reach server.");
+            } finally {
+                $btn.prop("disabled", false).text("Submit Decision");
+            }
+        })();
+    });
+
+    // Soft Delete Vehicle
+    $(document).on("click", ".delete-vehicle-btn", async function () {
+        const vehicleId = $(this).data("id");
+        const result = await Swal.fire({
+            icon: "warning",
+            title: `Deactivate Vehicle #${vehicleId}?`,
+            text: "Any active listing for this vehicle will also be deactivated.",
+            showCancelButton: true,
+            confirmButtonColor: "#dc2626",
+            confirmButtonText: "Deactivate",
+        });
+        if (!result.isConfirmed) return;
+
+        try {
+            const res = await authFetch(API_ENDPOINTS.VEHICLES.DELETE(vehicleId), {
+                method: "DELETE",
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                toastr.error(extractErrorMessage(data, "Failed to deactivate vehicle."));
+                return;
+            }
+            toastr.success(data.message || "Vehicle deactivated.");
+            loadVehicles();
+        } catch {
+            toastr.error("Unable to reach server.");
+        }
+    });
+
+    loadVehicles();
+});
