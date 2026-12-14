@@ -66,9 +66,9 @@ $(document).ready(function () {
                     if (userRole === "ADMIN") {
                         window.location.href = "./pages/admin/dashboard.html";
                     } else if (userRole === "CONSULTANT") {
-                        toastr.info("Consultant workspace is coming next.");
+                        window.location.href = "./pages/consultant/dashboard.html";
                     } else if (userRole === "CUSTOMER") {
-                        toastr.info("Customer workspace is coming next.");
+                        window.location.href = "./pages/customer/dashboard.html";
                     }
                 } catch {
                     toastr.error("Unable to reach server. Please try again.");

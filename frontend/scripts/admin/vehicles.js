@@ -117,12 +117,20 @@ $(document).ready(function () {
         modal.show();
 
         try {
-            const [vRes, dRes] = await Promise.all([
+            const [vRes, dRes, inspRes] = await Promise.all([
                 authFetch(API_ENDPOINTS.VEHICLES.BY_ID(vehicleId)),
                 authFetch(API_ENDPOINTS.VEHICLES.DOCUMENTS(vehicleId)),
+                authFetch(
+                    `${API_ENDPOINTS.INSPECTIONS.LIST}?vehicle_id=${vehicleId}&status=COMPLETED&limit=1`
+                ),
             ]);
             const v = await vRes.json().catch(() => null);
             const docs = dRes.ok ? await dRes.json() : [];
+            const inspData = inspRes.ok ? await inspRes.json().catch(() => null) : null;
+            const completedInsp =
+                inspData && Array.isArray(inspData.inspections) && inspData.inspections.length > 0
+                    ? inspData.inspections[0]
+                    : null;
 
             if (!vRes.ok || !v) {
                 $("#vehicleDetailsContent").html('<p class="text-danger mb-0">Failed to load vehicle.</p>');
@@ -141,6 +149,22 @@ $(document).ready(function () {
                       .join("")
                 : '<li class="list-group-item text-muted">No documents uploaded yet.</li>';
 
+            const inspectionHtml = completedInsp
+                ? `
+                <h6 class="fw-bold text-primary-dark mt-3">Inspection Details</h6>
+                <div class="row g-2 small border rounded p-3 bg-light">
+                    <div class="col-md-6"><strong>Consultant:</strong> ${completedInsp.consultant ? escapeHtml(completedInsp.consultant.name) : "-"}</div>
+                    <div class="col-md-6"><strong>Estimated Market Value:</strong> ${formatCurrency(completedInsp.estimated_market_value)}</div>
+                    <div class="col-md-6"><strong>Overall Condition:</strong> ${escapeHtml(completedInsp.condition || "-")}</div>
+                    <div class="col-md-6"><strong>Engine Condition:</strong> ${escapeHtml(completedInsp.engine_condition || "-")}</div>
+                    <div class="col-md-6"><strong>Exterior Condition:</strong> ${escapeHtml(completedInsp.exterior_condition || "-")}</div>
+                    <div class="col-md-6"><strong>Interior Condition:</strong> ${escapeHtml(completedInsp.interior_condition || "-")}</div>
+                    <div class="col-md-6"><strong>Accident History:</strong> ${completedInsp.accident_history === null ? "-" : completedInsp.accident_history ? "Yes" : "No"}</div>
+                    <div class="col-md-6"><strong>Inspection Date:</strong> ${formatDate(completedInsp.inspection_date)}</div>
+                    <div class="col-12"><strong>Notes:</strong> ${escapeHtml(completedInsp.inspection_notes || "-")}</div>
+                </div>`
+                : "";
+
             $("#vehicleDetailsContent").html(`
                 <div class="row g-2 mb-3 small">
                     <div class="col-md-6"><strong>Brand / Model:</strong> ${escapeHtml(v.brand)} ${escapeHtml(v.model)}</div>
@@ -153,6 +177,7 @@ $(document).ready(function () {
                 </div>
                 <h6 class="fw-bold text-primary-dark">Uploaded Documents</h6>
                 <ul class="list-group list-group-flush border rounded">${docsHtml}</ul>
+                ${inspectionHtml}
             `);
         } catch {
             $("#vehicleDetailsContent").html('<p class="text-danger mb-0">Unable to reach server.</p>');

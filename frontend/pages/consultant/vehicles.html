@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicles - Consultant Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"
+        integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg=="
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/css/toastr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.min.css">
+    <link rel="stylesheet" href="../../styles/dashboard.css">
+</head>
+
+<body>
+    <div class="workspace-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <a href="./dashboard.html" class="sidebar-brand">
+                <i class="fa-solid fa-car-side"></i>
+                <span>Consultant Portal</span>
+            </a>
+            <nav class="sidebar-nav">
+                <a href="./dashboard.html" class="sidebar-link"><i class="fa-solid fa-gauge-high fa-fw"></i>Dashboard</a>
+                <a href="./queue.html" class="sidebar-link"><i class="fa-solid fa-inbox fa-fw"></i>Inspection Queue</a>
+                <a href="./my-inspections.html" class="sidebar-link"><i class="fa-solid fa-clipboard-check fa-fw"></i>My Inspections</a>
+                <a href="./vehicles.html" class="sidebar-link active"><i class="fa-solid fa-car fa-fw"></i>Vehicles</a>
+                <a href="./transactions.html" class="sidebar-link"><i class="fa-solid fa-handshake fa-fw"></i>Transactions</a>
+                <a href="./profile.html" class="sidebar-link"><i class="fa-solid fa-user fa-fw"></i>Profile</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button type="button" class="btn btn-outline-light btn-sm w-100 logout-btn">
+                    <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <div class="main-area">
+            <header class="topbar">
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#mobileSidebar">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h1 class="h5 fw-bold text-primary-dark mb-0">Vehicles Directory</h1>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted small d-none d-sm-inline" id="consultantUserName">Consultant</span>
+                    <span class="badge text-bg-light border">CONSULTANT</span>
+                </div>
+            </header>
+
+            <main class="content-body">
+                <!-- Filters -->
+                <div class="panel-card p-3 mb-4">
+                    <form id="consultantVehicleFilterForm" class="row g-2 align-items-end">
+                        <div class="col-sm-6 col-md-2">
+                            <label class="form-label small text-muted mb-1">Status</label>
+                            <select class="form-select form-select-sm" id="filterConsVehicleStatus">
+                                <option value="">All Active</option>
+                                <option value="submitted">Submitted</option>
+                                <option value="approved">Approved</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="sold">Sold</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <label class="form-label small text-muted mb-1">Brand</label>
+                            <input type="text" class="form-control form-control-sm" id="filterConsVehicleBrand"
+                                placeholder="e.g. Toyota">
+                        </div>
+                        <div class="col-sm-6 col-md-2">
+                            <label class="form-label small text-muted mb-1">Fuel</label>
+                            <select class="form-select form-select-sm" id="filterConsVehicleFuel">
+                                <option value="">All</option>
+                                <option value="PETROL">Petrol</option>
+                                <option value="DIESEL">Diesel</option>
+                                <option value="ELECTRIC">Electric</option>
+                                <option value="HYBRID">Hybrid</option>
+                                <option value="CNG">CNG</option>
+                                <option value="LPG">LPG</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-md-2">
+                            <label class="form-label small text-muted mb-1">Transmission</label>
+                            <select class="form-select form-select-sm" id="filterConsVehicleTransmission">
+                                <option value="">All</option>
+                                <option value="MANUAL">Manual</option>
+                                <option value="AUTOMATIC">Automatic</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
+                            <button type="button" id="resetConsVehicleFilters"
+                                class="btn btn-outline-secondary btn-sm">Reset</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Vehicles Table -->
+                <div class="panel-card">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Vehicle</th>
+                                    <th>Reg. No</th>
+                                    <th>Year</th>
+                                    <th>Fuel / Trans</th>
+                                    <th>Expected Price</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="consultantVehiclesTableBody">
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted py-4">Loading vehicles...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="p-3 border-top d-flex justify-content-between align-items-center">
+                        <span class="small text-muted" id="consVehiclesPaginationInfo">Page 1 of 1</span>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary" id="prevConsVehiclesPage">Previous</button>
+                            <button type="button" class="btn btn-outline-secondary" id="nextConsVehiclesPage">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Vehicle Details & Documents Modal -->
+    <div class="modal fade" id="consVehicleDetailsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary-dark">Vehicle Details &amp; Documents</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="consVehicleDetailsContent">
+                    <p class="text-muted mb-0">Loading...</p>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Offcanvas Sidebar -->
+    <div class="offcanvas offcanvas-start bg-dark text-white" tabindex="-1" id="mobileSidebar">
+        <div class="offcanvas-header border-bottom border-secondary">
+            <h5 class="offcanvas-title">Consultant Portal</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column gap-2">
+            <a href="./dashboard.html" class="sidebar-link"><i class="fa-solid fa-gauge-high fa-fw"></i>Dashboard</a>
+            <a href="./queue.html" class="sidebar-link"><i class="fa-solid fa-inbox fa-fw"></i>Inspection Queue</a>
+            <a href="./my-inspections.html" class="sidebar-link"><i class="fa-solid fa-clipboard-check fa-fw"></i>My Inspections</a>
+            <a href="./vehicles.html" class="sidebar-link active"><i class="fa-solid fa-car fa-fw"></i>Vehicles</a>
+            <a href="./transactions.html" class="sidebar-link"><i class="fa-solid fa-handshake fa-fw"></i>Transactions</a>
+            <a href="./profile.html" class="sidebar-link"><i class="fa-solid fa-user fa-fw"></i>Profile</a>
+            <button type="button" class="btn btn-outline-light btn-sm mt-auto logout-btn">Logout</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/js/toastr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+    <script src="../../scripts/api.js"></script>
+    <script src="../../scripts/utils.js"></script>
+    <script src="../../scripts/consultant/layout.js"></script>
+    <script src="../../scripts/consultant/vehicles.js"></script>
+</body>
+
+</html>

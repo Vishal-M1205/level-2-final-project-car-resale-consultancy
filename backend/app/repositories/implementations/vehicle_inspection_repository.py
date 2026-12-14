@@ -187,7 +187,7 @@ class VehicleInspectionRepository(VehicleInspectionInterface):
 
         # refresh vehicle relationship because VehicleInspectionDetailResponse has "vehicle" , where the
         # VehicleInspection has vehicle relationship
-        await self.session.refresh(updated_inspection, ["vehicle"])
+        await self.session.refresh(updated_inspection, ["vehicle", "consultant"])
         return updated_inspection
 
     async def get_inspection_by_vehicle_id(self, vehicle_id: int) -> VehicleInspection | None:
@@ -229,7 +229,7 @@ class VehicleInspectionRepository(VehicleInspectionInterface):
         result = await self.session.execute(stmnt)
         updated_inspection = result.scalar_one()
 
-        await self.session.refresh(updated_inspection, ["vehicle"])
+        await self.session.refresh(updated_inspection, ["vehicle", "consultant"])
         return updated_inspection
 
     async def unclaim_pending_inspections_by_consultant_id(self, consultant_id: int) -> list[int]:

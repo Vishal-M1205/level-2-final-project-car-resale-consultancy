@@ -6,11 +6,13 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -35,6 +37,12 @@ class Vehicle(Base):
         CheckConstraint("expected_price > 0", name="vehicle_expected_price_check"),
         CheckConstraint("kilometers_driven >= 0", name="vehicle_km_check"),
         CheckConstraint("manufacturing_year >= 1900", name="vehicle_manufacturing_year_check"),
+        Index(
+            "uq_vehicles_active_reg_no",
+            "registration_number",
+            unique=True,
+            postgresql_where=text("status != 'deactivated'"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -49,7 +57,7 @@ class Vehicle(Base):
     model: Mapped[str] = mapped_column(String(50), nullable=False)
     variant: Mapped[str | None] = mapped_column(String(50), nullable=True)
     registration_number: Mapped[str] = mapped_column(
-        String(20), unique=True, index=True, nullable=False
+        String(20), index=True, nullable=False
     )
     manufacturing_year: Mapped[int] = mapped_column(Integer, nullable=False)
     fuel_type: Mapped[str] = mapped_column(String(30), nullable=False)

@@ -139,3 +139,29 @@ def test_vehicle_decision_approve_creates_listing(client, customer_user, admin_h
     data = response.json()
     assert data["status"] == "approved"
     assert data["listing_id"] is not None
+
+
+def test_resubmit_deactivated_vehicle_registration_number_succeeds(client, customer_headers):
+    payload = {
+        "brand": "Maruti",
+        "model": "Swift",
+        "registration_number": "TN01DE1234",
+        "manufacturing_year": 2021,
+        "fuel_type": "PETROL",
+        "transmission": "MANUAL",
+        "kilometers_driven": 25000,
+        "ownership_count": 1,
+        "expected_price": 550000.0,
+        "seating_capacity": 5,
+    }
+    res1 = client.post("/api/vehicles/", json=payload, headers=customer_headers)
+    assert res1.status_code == 201
+    v_id = res1.json()["id"]
+
+    del_res = client.delete(f"/api/vehicles/{v_id}", headers=customer_headers)
+    assert del_res.status_code == 200
+
+    res2 = client.post("/api/vehicles/", json=payload, headers=customer_headers)
+    assert res2.status_code == 201
+    assert res2.json()["id"] != v_id
+    assert res2.json()["registration_number"] == "TN01DE1234"

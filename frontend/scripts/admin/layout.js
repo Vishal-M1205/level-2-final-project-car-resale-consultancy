@@ -2,7 +2,17 @@ $(document).ready(async function () {
     const auth = requireRole(["ADMIN"]);
     if (!auth) return;
 
-    $(".logout-btn").on("click", function () {
+    $(".logout-btn").on("click", async function () {
+        const result = await Swal.fire({
+            icon: "question",
+            title: "Log out?",
+            text: "Are you sure you want to end your session?",
+            showCancelButton: true,
+            confirmButtonColor: "#1a365d",
+            confirmButtonText: "Yes, logout",
+        });
+        if (!result.isConfirmed) return;
+
         clearAuthTokens();
         window.location.href = "../../index.html";
     });
