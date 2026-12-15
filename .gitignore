@@ -19,7 +19,7 @@ ENV/
 app.log
 
 # Uploaded user files / media
-uploads/*
+backend/uploads/*
 !uploads/.gitkeep
 
 # IDEs & Editors
