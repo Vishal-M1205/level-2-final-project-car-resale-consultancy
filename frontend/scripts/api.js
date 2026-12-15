@@ -22,6 +22,7 @@ const API_ENDPOINTS = {
         DELETE: (vehicleId) => `${API_BASE_URL}/api/vehicles/${vehicleId}`,
         DECISION: (vehicleId) => `${API_BASE_URL}/api/vehicles/${vehicleId}/decision`,
         DOCUMENTS: (vehicleId) => `${API_BASE_URL}/api/vehicles/${vehicleId}/documents`,
+        IMAGES: (vehicleId) => `${API_BASE_URL}/api/vehicles/${vehicleId}/images`,
         DELETE_DOCUMENT: (vehicleId, docType) =>
             `${API_BASE_URL}/api/vehicles/${vehicleId}/documents/${docType}`,
     },
@@ -34,6 +35,9 @@ const API_ENDPOINTS = {
         CANCEL: (inspectionId) => `${API_BASE_URL}/api/vehicle-inspections/${inspectionId}/cancel`,
         SUBMIT_OR_UPDATE: (inspectionId) =>
             `${API_BASE_URL}/api/vehicle-inspections/${inspectionId}`,
+        IMAGES: (inspectionId) => `${API_BASE_URL}/api/vehicle-inspections/${inspectionId}/images`,
+        DELETE_IMAGE: (inspectionId, imageId) =>
+            `${API_BASE_URL}/api/vehicle-inspections/${inspectionId}/images/${imageId}`,
     },
     LISTINGS: {
         LIST: `${API_BASE_URL}/api/listings/`,

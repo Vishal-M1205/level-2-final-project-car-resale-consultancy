@@ -1,11 +1,15 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 import jwt
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.resale_transaction import router as resale_transaction_router
@@ -14,6 +18,7 @@ from app.api.routes.vehicle import router as vehicle_router
 from app.api.routes.vehicle_inspection import router as vehicle_inspection_router
 from app.api.routes.vehicle_listing import router as vehicle_listing_router
 from app.core.config import config
+from app.core.rate_limiter import limiter, rate_limit_exceeded_handler
 from app.exceptions import AppException, EmailException
 from app.middleware import RequestLoggingMiddleware
 from app.scripts.create_admin import create_admin
@@ -53,7 +58,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+
 app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(SlowAPIMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -68,6 +77,9 @@ app.include_router(vehicle_router)
 app.include_router(vehicle_inspection_router)
 app.include_router(vehicle_listing_router)
 app.include_router(resale_transaction_router)
+
+Path("uploads").mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 
 @app.get(

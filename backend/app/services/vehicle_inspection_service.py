@@ -1,3 +1,4 @@
+from fastapi import BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.exceptions import (
@@ -7,6 +8,7 @@ from app.exceptions import (
     NotFoundException,
 )
 from app.models.user import User
+from app.models.vehicle import Vehicle
 from app.models.vehicle_inspection import VehicleInspection
 from app.repositories.interfaces.user_interface import UserInterface
 from app.repositories.interfaces.vehicle_inspection_interface import (
@@ -72,7 +74,12 @@ class VehicleInspectionService:
             ]
         }
 
-    async def claim_vehicle_inspection(self, inspection_id: int, consultant: User) -> dict:
+    async def claim_vehicle_inspection(
+        self,
+        inspection_id: int,
+        consultant: User,
+        background_tasks: BackgroundTasks | None = None,
+    ) -> dict:
         """
         Assigns an unassigned pending inspection to the calling consultant.
         Guards: prevents double-claiming, verifies vehicle is active, and runs atomically.
@@ -117,10 +124,13 @@ class VehicleInspectionService:
             vehicle_id=vehicle_id,
         )
         if self.email_service:
-            try:
-                await self.email_service.send_mail(payload)
-            except Exception:
-                pass
+            if background_tasks is not None:
+                background_tasks.add_task(self.email_service.send_mail_safe, payload)
+            else:
+                try:
+                    await self.email_service.send_mail(payload)
+                except Exception:
+                    pass
 
         return {
             "consultant_id": consultant.id,
@@ -165,14 +175,49 @@ class VehicleInspectionService:
                 "message": "Inspection successfully unclaimed and returned to pending pool",
             }
 
-    async def cancel_vehicle_inspection(self, inspection_id: int, user: User) -> dict:
+    def _cancel_rejection_email_payload(self, seller: User, vehicle: Vehicle) -> dict:
+        return {
+            "Messages": [
+                {
+                    "From": {
+                        "Email": "visowmani.123@gmail.com",
+                        "Name": "Car Resale Consultancy API",
+                    },
+                    "To": [
+                        {
+                            "Email": seller.email,
+                            "Name": seller.name,
+                        }
+                    ],
+                    "Subject": f"Vehicle Inspection Cancelled & Submission Rejected - {vehicle.registration_number}",
+                    "HTMLPart": f"""
+                        <h2>Vehicle Inspection Cancelled</h2>
+                        <p>Hello {seller.name},</p>
+                        <p>The inspection for your vehicle <strong>{vehicle.brand} {vehicle.model}</strong> (Reg No: <strong>{vehicle.registration_number}</strong>) has been cancelled by an administrator, and the vehicle submission has been marked as <strong>rejected</strong>.</p>
+                        <p>If you believe this was in error or wish to resubmit, please contact our support team.</p>
+                        <br/>
+                        <p>Best regards,<br/>Auto Consultancy Team</p>
+                    """,
+                }
+            ]
+        }
+
+    async def cancel_vehicle_inspection(
+        self,
+        inspection_id: int,
+        user: User,
+        background_tasks: BackgroundTasks | None = None,
+    ) -> dict:
         """
         Cancel an inspection.
         Admin only.
-        Marks inspection as CANCELLED, rejects vehicle, and deactivates any active listing.
+        Marks inspection as CANCELLED, rejects vehicle, deactivates any active listing, and notifies seller.
         """
         if user.role != "ADMIN":
             raise ForbiddenException("Only Admins are authorized to cancel an inspection")
+
+        email_payload = None
+        response_data = None
 
         async with self.session.begin():
             existing_inspection = await self.vehicle_inspection_repository.get_inspection_by_id(
@@ -205,13 +250,31 @@ class VehicleInspectionService:
             if self.vehicle_listing_repository:
                 await self.vehicle_listing_repository.deactivate_listing(vehicle.id)
 
-            return {
+            if self.user_repository:
+                seller = await self.user_repository.get_user_by_id(vehicle.seller_id)
+                if seller:
+                    email_payload = self._cancel_rejection_email_payload(
+                        seller=seller, vehicle=vehicle
+                    )
+
+            response_data = {
                 "inspection_id": inspection_id,
                 "vehicle_id": vehicle.id,
                 "inspection_status": "CANCELLED",
                 "vehicle_status": "rejected",
                 "message": "Inspection has been cancelled and vehicle rejected.",
             }
+
+        if self.email_service and email_payload:
+            if background_tasks is not None:
+                background_tasks.add_task(self.email_service.send_mail_safe, email_payload)
+            else:
+                try:
+                    await self.email_service.send_mail(email_payload)
+                except Exception:
+                    pass
+
+        return response_data
 
     async def get_all_inspections(
         self, filters: InspectionFilterParams, current_user: User

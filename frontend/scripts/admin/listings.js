@@ -9,12 +9,12 @@ $(document).ready(function () {
     async function loadListings() {
         const params = new URLSearchParams({ page: String(currentPage), limit: "10" });
         const status = $("#filterListingStatus").val();
-        const brand = $("#filterListingBrand").val().trim();
+        const search = $("#filterListingSearch").val().trim();
         const minPrice = $("#filterListingMinPrice").val().trim();
         const maxPrice = $("#filterListingMaxPrice").val().trim();
 
         if (status) params.set("status", status);
-        if (brand) params.set("brand", brand);
+        if (search) params.set("search", search);
         if (minPrice) params.set("min_price", minPrice);
         if (maxPrice) params.set("max_price", maxPrice);
 
@@ -51,12 +51,15 @@ $(document).ready(function () {
                     ? `${escapeHtml(l.vehicle.brand)} ${escapeHtml(l.vehicle.model)} (${l.vehicle.manufacturing_year})`
                     : `Vehicle #${l.vehicle_id}`;
                 const regNo = l.vehicle ? escapeHtml(l.vehicle.registration_number) : "-";
+                const viewBtn = `<button class="btn btn-outline-secondary btn-sm view-listing-btn" data-id="${l.id}" title="View Details & Documents">
+                                   <i class="fa-solid fa-eye"></i>
+                               </button>`;
                 const editBtn =
                     l.status !== "SOLD"
                         ? `<button class="btn btn-outline-primary btn-sm edit-listing-btn" data-id="${l.id}" title="Edit Listing">
                                <i class="fa-solid fa-pen"></i>
                            </button>`
-                        : '<span class="text-muted small">Sold</span>';
+                        : '<span class="text-muted small ms-1">Sold</span>';
 
                 return `
                 <tr>
@@ -66,7 +69,7 @@ $(document).ready(function () {
                     <td>${formatCurrency(l.listed_price)}</td>
                     <td>${renderStatusBadge(l.status)}</td>
                     <td>${formatDate(l.listed_at)}</td>
-                    <td class="text-end">${editBtn}</td>
+                    <td class="text-end">${viewBtn} ${editBtn}</td>
                 </tr>`;
             })
             .join("");
@@ -97,6 +100,38 @@ $(document).ready(function () {
         if (currentPage < totalPages) {
             currentPage++;
             loadListings();
+        }
+    });
+
+    $(document).on("click", ".view-listing-btn", async function () {
+        const listingId = Number($(this).data("id"));
+        const listing = cachedListings.find((l) => l.id === listingId);
+        if (!listing) return;
+
+        $("#adminListingDetailsContent").html('<p class="text-muted mb-0">Loading listing details...</p>');
+        new bootstrap.Modal(document.getElementById("adminListingDetailsModal")).show();
+
+        try {
+            const dRes = await authFetch(API_ENDPOINTS.VEHICLES.DOCUMENTS(listing.vehicle_id));
+            const docs = dRes.ok ? await dRes.json() : [];
+            const v = listing.vehicle || {};
+            const docsHtml = renderDocumentListHtml(docs);
+
+            $("#adminListingDetailsContent").html(`
+                <div class="row g-2 mb-3 small">
+                    <div class="col-md-6"><strong>Listing ID:</strong> #${listing.id}</div>
+                    <div class="col-md-6"><strong>Status:</strong> ${renderStatusBadge(listing.status)}</div>
+                    <div class="col-md-6"><strong>Vehicle:</strong> ${escapeHtml(v.brand || "")} ${escapeHtml(v.model || "")} ${escapeHtml(v.variant || "")}</div>
+                    <div class="col-md-6"><strong>Reg. Number:</strong> <code>${escapeHtml(v.registration_number || "-")}</code></div>
+                    <div class="col-md-6"><strong>Listed Price:</strong> ${formatCurrency(listing.listed_price)}</div>
+                    <div class="col-md-6"><strong>Listed At:</strong> ${formatDate(listing.listed_at)}</div>
+                    <div class="col-12"><strong>Listing Description:</strong> ${escapeHtml(listing.listing_description || "-")}</div>
+                </div>
+                <h6 class="fw-bold text-primary-dark">Uploaded Documents</h6>
+                <ul class="list-group list-group-flush border rounded">${docsHtml}</ul>
+            `);
+        } catch {
+            $("#adminListingDetailsContent").html('<p class="text-danger mb-0">Unable to reach server.</p>');
         }
     });
 

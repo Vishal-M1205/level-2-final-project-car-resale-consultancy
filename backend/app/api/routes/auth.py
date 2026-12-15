@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Security, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Security, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.dependencies.dependencies import get_auth_service, get_current_user
+from app.core.rate_limiter import limiter
 from app.schemas.auth import (
     Login,
     RefreshTokenRequest,
@@ -23,11 +24,15 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
     summary="Register a customer account",
     description="Registers a new customer user account and sends a welcome confirmation email.",
 )
+@limiter.limit("5/minute")
 async def register_user(
-    service: Annotated[AuthService, Depends(get_auth_service)], user_data: RegisterUser
+    request: Request,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+    user_data: RegisterUser,
+    background_tasks: BackgroundTasks,
 ):
     """Register a new customer user, service available to public"""
-    return await service.register_user(user_data)
+    return await service.register_user(user_data, background_tasks=background_tasks)
 
 
 @router.post(
@@ -40,10 +45,11 @@ async def register_user(
 async def register_consultant(
     service: Annotated[AuthService, Depends(get_auth_service)],
     consultant_data: RegisterUser,
+    background_tasks: BackgroundTasks,
     current_user=Security(get_current_user, scopes=["user:create"]),
 ):
     """Register a new consultant"""
-    return await service.register_consultant(consultant_data)
+    return await service.register_consultant(consultant_data, background_tasks=background_tasks)
 
 
 @router.post(
@@ -53,7 +59,9 @@ async def register_consultant(
     summary="OAuth2 user login",
     description="Authenticates customer, consultant, or admin credentials and returns JWT access and refresh tokens.",
 )
+@limiter.limit("5/minute")
 async def login(
+    request: Request,
     service: Annotated[AuthService, Depends(get_auth_service)],
     login_credentials: Annotated[OAuth2PasswordRequestForm, Depends()],
 ):
@@ -70,7 +78,9 @@ async def login(
     summary="Refresh access token",
     description="Generates a new access token using a valid unexpired refresh token.",
 )
+@limiter.limit("10/minute")
 async def refresh_token(
+    request: Request,
     refresh_request: RefreshTokenRequest,
     service: Annotated[AuthService, Depends(get_auth_service)],
 ):

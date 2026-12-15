@@ -120,17 +120,7 @@ $(document).ready(function () {
                 return;
             }
 
-            const docsHtml = docs.length
-                ? docs
-                      .map(
-                          (d) =>
-                              `<li class="list-group-item d-flex justify-content-between align-items-center">
-                                  <span><strong>${escapeHtml(d.document_type)}</strong> - ${escapeHtml(d.original_filename)}</span>
-                                  <span class="text-muted small">${formatDate(d.uploaded_at)}</span>
-                               </li>`
-                      )
-                      .join("")
-                : '<li class="list-group-item text-muted">No documents uploaded yet.</li>';
+            const docsHtml = renderDocumentListHtml(docs);
 
             $("#queueVehicleContent").html(`
                 <div class="row g-2 mb-3 small">

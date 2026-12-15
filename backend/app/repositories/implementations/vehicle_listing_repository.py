@@ -1,7 +1,7 @@
 import math
 from decimal import Decimal
 
-from sqlalchemy import and_, func, insert, select, update
+from sqlalchemy import and_, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -56,6 +56,15 @@ class VehicleListingRepository(VehicleListingInterface):
             conditions.append(VehicleListing.listed_price >= filters.min_price)
         if filters.max_price is not None:
             conditions.append(VehicleListing.listed_price <= filters.max_price)
+        if filters.search:
+            term = f"%{filters.search.strip()}%"
+            conditions.append(
+                or_(
+                    Vehicle.brand.ilike(term),
+                    Vehicle.model.ilike(term),
+                    Vehicle.registration_number.ilike(term),
+                )
+            )
         if filters.brand:
             conditions.append(Vehicle.brand.ilike(f"%{filters.brand}%"))
 

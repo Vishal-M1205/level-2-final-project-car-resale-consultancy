@@ -8,6 +8,11 @@ from app.schemas.vehicle import VehicleResponse
 
 
 class ListingFilterParams(BaseModel):
+    search: str | None = Field(
+        default=None,
+        description="Search keyword matching against brand, model, or registration number",
+        examples=["Toyota"],
+    )
     status: str | None = Field(
         default=None,
         description="Filter listings by status (ACTIVE, SOLD, INACTIVE)",
@@ -97,6 +102,11 @@ class ListingResponse(BaseModel):
     status: str = Field(description="Listing status (ACTIVE, SOLD, INACTIVE)", examples=["ACTIVE"])
     listed_at: datetime = Field(description="Timestamp when listing was created and published")
     updated_at: datetime = Field(description="Timestamp when listing was last updated")
+    admin_contact_phone: str | None = Field(
+        default=None,
+        description="Active admin phone number for buying inquiries",
+        examples=["9999999999"],
+    )
     vehicle: VehicleResponse = Field(description="Complete vehicle specifications")
 
     model_config = ConfigDict(from_attributes=True)
@@ -108,3 +118,8 @@ class PaginatedListingsResponse(BaseModel):
     limit: int = Field(description="Listing items per page", examples=[10])
     total_pages: int = Field(description="Total pages available", examples=[2])
     total_listings: int = Field(description="Total matching listings count", examples=[15])
+    admin_contact_phone: str | None = Field(
+        default=None,
+        description="Active admin phone number for buying inquiries",
+        examples=["9999999999"],
+    )

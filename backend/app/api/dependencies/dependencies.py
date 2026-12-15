@@ -4,6 +4,7 @@ from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer, SecurityScopes
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.scopes import ROLE_SCOPES
 from app.core.security import decode_access_token
 from app.database.database import get_db_connection
 from app.exceptions import (
@@ -19,6 +20,9 @@ from app.repositories.implementations.user_repository import UserRepository
 from app.repositories.implementations.vehicle_document_repository import (
     VehicleDocumentRepository,
 )
+from app.repositories.implementations.vehicle_image_repository import (
+    VehicleImageRepository,
+)
 from app.repositories.implementations.vehicle_inspection_repository import (
     VehicleInspectionRepository,
 )
@@ -33,6 +37,7 @@ from app.repositories.interfaces.user_interface import UserInterface
 from app.repositories.interfaces.vehicle_document_interface import (
     VehicleDocumentInterface,
 )
+from app.repositories.interfaces.vehicle_image_interface import VehicleImageInterface
 from app.repositories.interfaces.vehicle_inspection_interface import (
     VehicleInspectionInterface,
 )
@@ -46,6 +51,7 @@ from app.services.email_service import EmailService
 from app.services.resale_transaction_service import ResaleTransactionService
 from app.services.user_service import UserService
 from app.services.vehicle_document_service import VehicleDocumentService
+from app.services.vehicle_image_service import VehicleImageService
 from app.services.vehicle_inspection_service import VehicleInspectionService
 from app.services.vehicle_listing_service import VehicleListingService
 from app.services.vehicle_service import VehicleService
@@ -92,6 +98,12 @@ def get_vehicle_document_repository(
     session: DB_Session,
 ) -> VehicleDocumentInterface:
     return VehicleDocumentRepository(session)
+
+
+def get_vehicle_image_repository(
+    session: DB_Session,
+) -> VehicleImageInterface:
+    return VehicleImageRepository(session)
 
 
 def get_resale_transaction_repository(
@@ -158,14 +170,35 @@ def get_vehicle_document_service(
     return VehicleDocumentService(session, vehicle_repository, vehicle_document_repository)
 
 
+def get_vehicle_image_service(
+    session: DB_Session,
+    vehicle_inspection_repository: Annotated[
+        VehicleInspectionInterface, Depends(get_vehicle_inspection_repository)
+    ],
+    vehicle_repository: Annotated[VehicleInterface, Depends(get_vehicle_repository)],
+    vehicle_image_repository: Annotated[
+        VehicleImageInterface, Depends(get_vehicle_image_repository)
+    ],
+) -> VehicleImageService:
+    return VehicleImageService(
+        session,
+        vehicle_inspection_repository,
+        vehicle_repository,
+        vehicle_image_repository,
+    )
+
+
 def get_vehicle_listing_service(
     session: DB_Session,
     vehicle_listing_repository: Annotated[
         VehicleListingInterface, Depends(get_vehicle_listing_repository)
     ],
     vehicle_repository: Annotated[VehicleInterface, Depends(get_vehicle_repository)],
+    user_repository: Annotated[UserInterface, Depends(get_user_repository)],
 ) -> VehicleListingService:
-    return VehicleListingService(session, vehicle_listing_repository, vehicle_repository)
+    return VehicleListingService(
+        session, vehicle_listing_repository, vehicle_repository, user_repository
+    )
 
 
 def get_resale_transaction_service(
@@ -239,8 +272,12 @@ async def get_current_user(
         if not user.is_active:
             raise ForbiddenException("User account has been deactivated.")
 
-        for required_scopes in security_scopes.scopes:
-            if required_scopes not in token_data.scopes:
+        if user.role != token_data.role:
+            raise UnauthorizedException("User role has changed. Please log in again.")
+
+        current_scopes = ROLE_SCOPES.get(user.role, [])
+        for required_scope in security_scopes.scopes:
+            if required_scope not in token_data.scopes or required_scope not in current_scopes:
                 raise ForbiddenException("Not enough permission")
 
         return user

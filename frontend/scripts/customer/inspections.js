@@ -118,9 +118,8 @@ $(document).ready(function () {
             }
 
             const v = insp.vehicle || {};
-            const docs = (insp.documents || [])
-                .map((d) => `<span class="badge text-bg-light border me-1">${escapeHtml(d.document_type)}</span>`)
-                .join("") || "None";
+            const docs = renderDocumentBadgesHtml(insp.documents || []);
+            const imagesHtml = renderVehicleImagesGalleryHtml(v.images || []);
 
             $("#myInspectionDetailContent").html(`
                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -142,6 +141,9 @@ $(document).ready(function () {
                     <div class="col-12"><strong>Uploaded Documents:</strong> ${docs}</div>
                     <div class="col-12 mt-2"><strong>Consultant Notes:</strong><br>${escapeHtml(insp.inspection_notes || "-")}</div>
                 </div>
+                <hr class="my-3">
+                <h6 class="fw-bold text-primary-dark mb-2">Vehicle Photos</h6>
+                ${imagesHtml}
             `);
         } catch {
             $("#myInspectionDetailContent").html(

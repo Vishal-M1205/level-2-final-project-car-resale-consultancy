@@ -1,3 +1,4 @@
+from fastapi import BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import (
@@ -55,7 +56,12 @@ class AuthService:
             ]
         }
 
-    async def _register(self, user_data: RegisterUser, role: str) -> User:
+    async def _register(
+        self,
+        user_data: RegisterUser,
+        role: str,
+        background_tasks: BackgroundTasks | None = None,
+    ) -> User:
         async with self.session.begin():
             existing_user = await self.user_repository.get_user_by_email(user_data.email)
             if existing_user:
@@ -74,17 +80,30 @@ class AuthService:
             registered_user = await self.user_repository.register_user(user)
         payload = self._signup_mail_payload(user.email)
         if self.email_service:
-            try:
-                await self.email_service.send_mail(payload)
-            except Exception:
-                pass
+            if background_tasks is not None:
+                background_tasks.add_task(self.email_service.send_mail_safe, payload)
+            else:
+                try:
+                    await self.email_service.send_mail(payload)
+                except Exception:
+                    pass
         return registered_user
 
-    async def register_user(self, user_data: RegisterUser) -> User:
-        return await self._register(user_data, role="CUSTOMER")
+    async def register_user(
+        self,
+        user_data: RegisterUser,
+        background_tasks: BackgroundTasks | None = None,
+    ) -> User:
+        return await self._register(user_data, role="CUSTOMER", background_tasks=background_tasks)
 
-    async def register_consultant(self, consultant_data: RegisterUser) -> User:
-        return await self._register(consultant_data, role="CONSULTANT")
+    async def register_consultant(
+        self,
+        consultant_data: RegisterUser,
+        background_tasks: BackgroundTasks | None = None,
+    ) -> User:
+        return await self._register(
+            consultant_data, role="CONSULTANT", background_tasks=background_tasks
+        )
 
     async def login(self, login_credentials: Login):
         async with self.session.begin():

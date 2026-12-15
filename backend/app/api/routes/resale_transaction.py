@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Security, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Security, status
 
 from app.api.dependencies.dependencies import (
     get_current_user,
@@ -28,6 +28,7 @@ router = APIRouter(prefix="/api/resale-transactions", tags=["Resale Transactions
 async def create_transaction(
     request: CreateResaleTransactionRequest,
     service: Annotated[ResaleTransactionService, Depends(get_resale_transaction_service)],
+    background_tasks: BackgroundTasks,
     current_user=Security(get_current_user, scopes=["transaction:create"]),
 ):
     """
@@ -37,6 +38,7 @@ async def create_transaction(
     return await service.log_resale_transaction(
         request=request,
         user=current_user,
+        background_tasks=background_tasks,
     )
 
 
@@ -73,6 +75,7 @@ async def patch_transaction(
     transaction_id: int,
     patch_data: ResaleTransactionPatchRequest,
     service: Annotated[ResaleTransactionService, Depends(get_resale_transaction_service)],
+    background_tasks: BackgroundTasks,
     current_user=Security(get_current_user, scopes=["transaction:update"]),
 ):
     """
@@ -83,4 +86,5 @@ async def patch_transaction(
         transaction_id=transaction_id,
         patch_data=patch_data,
         user=current_user,
+        background_tasks=background_tasks,
     )

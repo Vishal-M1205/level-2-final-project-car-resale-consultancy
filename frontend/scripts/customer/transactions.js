@@ -20,7 +20,17 @@ $(document).ready(async function () {
     async function loadMyTransactions() {
         const params = new URLSearchParams({ page: String(currentPage), limit: "10" });
         const status = $("#filterMyTxStatus").val();
+        const fromDate = $("#filterMyTxFromDate").val();
+        const toDate = $("#filterMyTxToDate").val();
+
+        if (fromDate && toDate && fromDate > toDate) {
+            toastr.warning("From Date cannot be after To Date.");
+            return;
+        }
+
         if (status) params.set("status", status);
+        if (fromDate) params.set("from_date", fromDate);
+        if (toDate) params.set("to_date", toDate);
 
         try {
             const res = await authFetch(`${API_ENDPOINTS.TRANSACTIONS.LIST}?${params.toString()}`);

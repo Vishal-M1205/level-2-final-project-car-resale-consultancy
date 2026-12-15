@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.constants import RESALE_TRANSACTION_STATUSES
 from app.schemas.vehicle_listing import ListingResponse
@@ -101,6 +101,16 @@ class TransactionFilterParams(BaseModel):
         description="Filter transactions by status: CONFIRMED, DELIVERED, CANCELLED",
         examples=["CONFIRMED"],
     )
+    from_date: date | None = Field(
+        default=None,
+        description="Filter transactions created on or after this date (YYYY-MM-DD)",
+        examples=["2026-01-01"],
+    )
+    to_date: date | None = Field(
+        default=None,
+        description="Filter transactions created on or before this date (YYYY-MM-DD)",
+        examples=["2026-12-31"],
+    )
     page: int = Field(
         default=1, ge=1, description="Page index (starts at 1)", examples=[1]
     )
@@ -109,6 +119,12 @@ class TransactionFilterParams(BaseModel):
     )
 
     model_config = ConfigDict(str_strip_whitespace=True)
+
+    @model_validator(mode="after")
+    def validate_date_range(self):
+        if self.from_date and self.to_date and self.from_date > self.to_date:
+            raise ValueError("from_date cannot be after to_date.")
+        return self
 
 
 class PaginatedTransactionsResponse(BaseModel):

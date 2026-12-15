@@ -46,3 +46,7 @@ class UserInterface(ABC):
     @abstractmethod
     async def update_user(self, user_id: int, update_data: dict) -> User | None:
         pass
+
+    @abstractmethod
+    async def get_active_admin_phone(self) -> str | None:
+        pass

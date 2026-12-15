@@ -7,6 +7,7 @@ from app.exceptions import (
 )
 from app.models.user import User
 from app.models.vehicle_listing import VehicleListing
+from app.repositories.interfaces.user_interface import UserInterface
 from app.repositories.interfaces.vehicle_interface import VehicleInterface
 from app.repositories.interfaces.vehicle_listing_interface import (
     VehicleListingInterface,
@@ -20,20 +21,27 @@ class VehicleListingService:
         session: AsyncSession,
         vehicle_listing_repository: VehicleListingInterface,
         vehicle_repository: VehicleInterface,
+        user_repository: UserInterface | None = None,
     ):
         self.session = session
         self.vehicle_listing_repository = vehicle_listing_repository
         self.vehicle_repository = vehicle_repository
+        self.user_repository = user_repository
 
     async def get_listings(self, filters: ListingFilterParams) -> dict:
         async with self.session.begin():
-            return await self.vehicle_listing_repository.get_listings(filters)
+            data = await self.vehicle_listing_repository.get_listings(filters)
+            if self.user_repository:
+                data["admin_contact_phone"] = await self.user_repository.get_active_admin_phone()
+            return data
 
     async def get_listing_by_id(self, listing_id: int) -> VehicleListing:
         async with self.session.begin():
             listing = await self.vehicle_listing_repository.get_listing_by_id(listing_id)
             if not listing or (listing.vehicle and listing.vehicle.status == "deactivated"):
                 raise NotFoundException("Listing not found.")
+            if self.user_repository:
+                listing.admin_contact_phone = await self.user_repository.get_active_admin_phone()
             return listing
 
     async def patch_listing(

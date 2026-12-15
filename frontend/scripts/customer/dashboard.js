@@ -11,24 +11,24 @@ $(document).ready(async function () {
         ]);
 
         if (vehiclesRes.ok) {
-            const vData = await vehiclesRes.json();
-            $("#statMyVehicles").text(vData.total_vehicles ?? 0);
-            renderRecentVehicles(vData.vehicles || []);
+            const vehicleData = await vehiclesRes.json();
+            $("#statMyVehicles").text(vehicleData.total_vehicles ?? 0);
+            renderRecentVehicles(vehicleData.vehicles || []);
         }
 
         if (inspectionsRes.ok) {
-            const iData = await inspectionsRes.json();
-            $("#statMyInspections").text(iData.total_inspections ?? 0);
+            const inspectionData = await inspectionsRes.json();
+            $("#statMyInspections").text(inspectionData.total_inspections ?? 0);
         }
 
         if (listingsRes.ok) {
-            const lData = await listingsRes.json();
-            $("#statMarketplaceCars").text(lData.total_listings ?? 0);
+            const listingData = await listingsRes.json();
+            $("#statMarketplaceCars").text(listingData.total_listings ?? 0);
         }
 
         if (transactionsRes.ok) {
-            const tData = await transactionsRes.json();
-            $("#statMyDeals").text(tData.total_transactions ?? 0);
+            const transactionData = await transactionsRes.json();
+            $("#statMyDeals").text(transactionData.total_transactions ?? 0);
         }
     } catch {
         toastr.error("Failed to load dashboard summary.");

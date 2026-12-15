@@ -1,11 +1,24 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Security, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Query,
+    Request,
+    Security,
+    UploadFile,
+    status,
+)
 
 from app.api.dependencies.dependencies import (
     get_current_user,
+    get_vehicle_image_service,
     get_vehicle_inspection_service,
 )
+from app.core.rate_limiter import limiter
+from app.schemas.vehicle_image import VehicleImageDeleteResponse, VehicleImageResponse
 from app.schemas.vehicle_inspection import (
     AdminInspectionDetailResponse,
     CustomerInspectionFilterParams,
@@ -17,6 +30,7 @@ from app.schemas.vehicle_inspection import (
     VehicleInspectionDetailResponse,
     VehicleInspectionDetailSubmission,
 )
+from app.services.vehicle_image_service import VehicleImageService
 from app.services.vehicle_inspection_service import VehicleInspectionService
 
 router = APIRouter(prefix="/api/vehicle-inspections", tags=["Vehicle Inspections"])
@@ -31,7 +45,9 @@ router = APIRouter(prefix="/api/vehicle-inspections", tags=["Vehicle Inspections
 )
 async def get_all_inspections(
     filters: Annotated[InspectionFilterParams, Query()],
-    service: Annotated[VehicleInspectionService, Depends(get_vehicle_inspection_service)],
+    service: Annotated[
+        VehicleInspectionService, Depends(get_vehicle_inspection_service)
+    ],
     current_user=Security(get_current_user, scopes=["inspection:read"]),
 ):
     """
@@ -55,13 +71,17 @@ async def get_all_inspections(
 )
 async def get_my_inspections(
     filters: Annotated[CustomerInspectionFilterParams, Query()],
-    service: Annotated[VehicleInspectionService, Depends(get_vehicle_inspection_service)],
+    service: Annotated[
+        VehicleInspectionService, Depends(get_vehicle_inspection_service)
+    ],
     current_user=Security(get_current_user, scopes=["inspection:read_own"]),
 ):
     """
     Retrieve a paginated list of vehicle inspections for the logged-in customer's vehicles.
     """
-    return await service.get_customer_inspections(filters=filters, current_user=current_user)
+    return await service.get_customer_inspections(
+        filters=filters, current_user=current_user
+    )
 
 
 @router.get(
@@ -73,7 +93,9 @@ async def get_my_inspections(
 )
 async def get_inspection_by_id(
     inspection_id: int,
-    service: Annotated[VehicleInspectionService, Depends(get_vehicle_inspection_service)],
+    service: Annotated[
+        VehicleInspectionService, Depends(get_vehicle_inspection_service)
+    ],
     current_user=Security(get_current_user, scopes=["inspection:read_own"]),
 ):
     """
@@ -94,13 +116,17 @@ async def get_inspection_by_id(
 )
 async def claim_vehicle_inspection(
     inspection_id: int,
-    service: Annotated[VehicleInspectionService, Depends(get_vehicle_inspection_service)],
+    service: Annotated[
+        VehicleInspectionService, Depends(get_vehicle_inspection_service)
+    ],
+    background_tasks: BackgroundTasks,
     current_user=Security(get_current_user, scopes=["inspection:claim"]),
 ):
     """Consultant claims an unassigned pending vehicle inspection."""
     return await service.claim_vehicle_inspection(
         inspection_id=inspection_id,
         consultant=current_user,
+        background_tasks=background_tasks,
     )
 
 
@@ -113,7 +139,9 @@ async def claim_vehicle_inspection(
 )
 async def unclaim_vehicle_inspection(
     inspection_id: int,
-    service: Annotated[VehicleInspectionService, Depends(get_vehicle_inspection_service)],
+    service: Annotated[
+        VehicleInspectionService, Depends(get_vehicle_inspection_service)
+    ],
     current_user=Security(get_current_user, scopes=["inspection:claim"]),
 ):
     """
@@ -135,7 +163,10 @@ async def unclaim_vehicle_inspection(
 )
 async def cancel_vehicle_inspection(
     inspection_id: int,
-    service: Annotated[VehicleInspectionService, Depends(get_vehicle_inspection_service)],
+    service: Annotated[
+        VehicleInspectionService, Depends(get_vehicle_inspection_service)
+    ],
+    background_tasks: BackgroundTasks,
     current_user=Security(get_current_user, scopes=["inspection:update"]),
 ):
     """
@@ -145,6 +176,7 @@ async def cancel_vehicle_inspection(
     return await service.cancel_vehicle_inspection(
         inspection_id=inspection_id,
         user=current_user,
+        background_tasks=background_tasks,
     )
 
 
@@ -158,7 +190,9 @@ async def cancel_vehicle_inspection(
 async def submit_or_update_inspection(
     inspection_id: int,
     report_data: VehicleInspectionDetailSubmission,
-    service: Annotated[VehicleInspectionService, Depends(get_vehicle_inspection_service)],
+    service: Annotated[
+        VehicleInspectionService, Depends(get_vehicle_inspection_service)
+    ],
     current_user=Security(get_current_user, scopes=["inspection:update"]),
 ):
     """
@@ -171,5 +205,49 @@ async def submit_or_update_inspection(
     return await service.replace_vehicle_inspection(
         inspection_id=inspection_id,
         report_data=report_data,
+        user=current_user,
+    )
+
+
+@router.post(
+    "/{inspection_id}/images",
+    response_model=list[VehicleImageResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload vehicle photos for an inspection",
+    description="Upload one or more car photos (JPG, JPEG, PNG, WEBP, max 5MB each). Claiming consultant can upload while vehicle is submitted; Admin can upload anytime.",
+)
+@limiter.limit("20/minute")
+async def upload_inspection_images(
+    request: Request,
+    inspection_id: int,
+    files: Annotated[
+        list[UploadFile], File(description="Vehicle image files (JPG, PNG, WEBP)")
+    ],
+    service: Annotated[VehicleImageService, Depends(get_vehicle_image_service)],
+    current_user=Security(get_current_user, scopes=["inspection:update"]),
+):
+    return await service.upload_inspection_images(
+        inspection_id=inspection_id,
+        files=files,
+        user=current_user,
+    )
+
+
+@router.delete(
+    "/{inspection_id}/images/{image_id}",
+    response_model=VehicleImageDeleteResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Delete a vehicle photo",
+    description="Delete an uploaded vehicle photo. Claiming consultant can delete while vehicle is submitted; Admin can delete anytime.",
+)
+async def delete_inspection_image(
+    inspection_id: int,
+    image_id: int,
+    service: Annotated[VehicleImageService, Depends(get_vehicle_image_service)],
+    current_user=Security(get_current_user, scopes=["inspection:update"]),
+):
+    return await service.delete_vehicle_image(
+        inspection_id=inspection_id,
+        image_id=image_id,
         user=current_user,
     )

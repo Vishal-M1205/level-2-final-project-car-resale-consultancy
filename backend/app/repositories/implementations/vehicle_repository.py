@@ -1,6 +1,6 @@
 import math
 
-from sqlalchemy import and_, func, insert, select, update
+from sqlalchemy import and_, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.vehicle import Vehicle
@@ -56,10 +56,23 @@ class VehicleRepository(VehicleInterface):
         if filters.transmission:
             conditions.append(Vehicle.transmission == filters.transmission)
 
+        if filters.search:
+            term = f"%{filters.search.strip()}%"
+            conditions.append(
+                or_(
+                    Vehicle.brand.ilike(term),
+                    Vehicle.model.ilike(term),
+                    Vehicle.registration_number.ilike(term),
+                )
+            )
         if filters.brand:
             conditions.append(Vehicle.brand.ilike(f"%{filters.brand}%"))
         if filters.model:
             conditions.append(Vehicle.model.ilike(f"%{filters.model}%"))
+        if filters.registration_number:
+            conditions.append(
+                Vehicle.registration_number.ilike(f"%{filters.registration_number}%")
+            )
 
         if filters.min_price is not None:
             conditions.append(Vehicle.expected_price >= filters.min_price)

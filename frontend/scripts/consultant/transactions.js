@@ -9,7 +9,17 @@ $(document).ready(function () {
     async function loadTransactions() {
         const params = new URLSearchParams({ page: String(currentPage), limit: "10" });
         const status = $("#filterConsTxStatus").val();
+        const fromDate = $("#filterConsTxFromDate").val();
+        const toDate = $("#filterConsTxToDate").val();
+
+        if (fromDate && toDate && fromDate > toDate) {
+            toastr.warning("From Date cannot be after To Date.");
+            return;
+        }
+
         if (status) params.set("status", status);
+        if (fromDate) params.set("from_date", fromDate);
+        if (toDate) params.set("to_date", toDate);
 
         try {
             const res = await authFetch(`${API_ENDPOINTS.TRANSACTIONS.LIST}?${params.toString()}`);

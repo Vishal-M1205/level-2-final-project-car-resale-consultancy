@@ -11,7 +11,7 @@ $(document).ready(function () {
             "regNumber10",
             function (value, element) {
                 const cleaned = value.replace(/[\s-]/g, "").toUpperCase();
-                return this.optional(element) || /^[A-Z0-9]{10}$/.test(cleaned);
+                return this.optional(element) || /^(?=.*[A-Z])(?=.*[0-9]).{10}$/.test(cleaned);
             },
             "Registration number must be 10 alphanumeric characters (e.g. TN38AB1234)."
         );
@@ -20,12 +20,12 @@ $(document).ready(function () {
     async function loadMyVehicles() {
         const params = new URLSearchParams({ page: String(currentPage), limit: "10" });
         const status = $("#filterMyVehicleStatus").val();
-        const brand = $("#filterMyVehicleBrand").val().trim();
+        const search = $("#filterMyVehicleSearch").val().trim();
         const fuel = $("#filterMyVehicleFuel").val();
         const transmission = $("#filterMyVehicleTransmission").val();
 
         if (status) params.set("status", status);
-        if (brand) params.set("brand", brand);
+        if (search) params.set("search", search);
         if (fuel) params.set("fuel_type", fuel);
         if (transmission) params.set("transmission", transmission);
 
@@ -53,7 +53,7 @@ $(document).ready(function () {
         const $tbody = $("#myVehiclesTableBody");
         if (!vehicles.length) {
             $tbody.html(
-                '<tr><td colspan="8" class="text-center text-muted py-4">No vehicles found. Click "Submit Vehicle" to add one.</td></tr>'
+                '<tr><td colspan="9" class="text-center text-muted py-4">No vehicles found. Click "Submit Vehicle" to add one.</td></tr>'
             );
             return;
         }
@@ -82,6 +82,7 @@ $(document).ready(function () {
                     <td>${escapeHtml(v.fuel_type)} / ${escapeHtml(v.transmission)}</td>
                     <td>${formatCurrency(v.expected_price)}</td>
                     <td>${renderStatusBadge(v.status)}</td>
+                    <td>${formatDate(v.created_at)}</td>
                     <td class="text-end text-nowrap">
                         <button class="btn btn-outline-secondary btn-sm docs-my-vehicle-btn" data-id="${v.id}" data-status="${v.status}" title="Documents">
                             <i class="fa-solid fa-file-pdf"></i>
@@ -307,27 +308,14 @@ $(document).ready(function () {
                 return;
             }
 
-            const items = docs
-                .map((d) => {
-                    const delBtn =
-                        vehicleStatus === "submitted"
-                            ? `<button type="button" class="btn btn-outline-danger btn-sm delete-doc-btn" data-type="${escapeHtml(d.document_type)}">
-                                   <i class="fa-solid fa-trash"></i>
-                               </button>`
-                            : "";
-                    return `
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <strong class="text-primary-dark">${escapeHtml(d.document_type)}</strong>
-                            <span class="text-muted small ms-2">${escapeHtml(d.original_filename)}</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="text-muted small">${formatDate(d.uploaded_at)}</span>
-                            ${delBtn}
-                        </div>
-                    </li>`;
-                })
-                .join("");
+            const items = renderDocumentListHtml(docs, {
+                renderExtraAction: (d) =>
+                    vehicleStatus === "submitted"
+                        ? `<button type="button" class="btn btn-outline-danger btn-sm delete-doc-btn" data-type="${escapeHtml(d.document_type)}" title="Delete Document">
+                               <i class="fa-solid fa-trash"></i>
+                           </button>`
+                        : "",
+            });
 
             $("#vehicleDocsList").html(items);
         } catch {

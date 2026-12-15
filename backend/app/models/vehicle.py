@@ -22,6 +22,7 @@ from app.models.base import Base
 if TYPE_CHECKING:
     from app.models.user import User
     from app.models.vehicle_document import VehicleDocument
+    from app.models.vehicle_image import VehicleImage
     from app.models.vehicle_inspection import VehicleInspection
     from app.models.vehicle_listing import VehicleListing
 
@@ -96,4 +97,11 @@ class Vehicle(Base):
     )
     documents: Mapped[list["VehicleDocument"]] = relationship(
         "VehicleDocument", back_populates="vehicle", cascade="all, delete-orphan"
+    )
+    images: Mapped[list["VehicleImage"]] = relationship(
+        "VehicleImage",
+        back_populates="vehicle",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="VehicleImage.uploaded_at.asc()",
     )

@@ -8,12 +8,12 @@ $(document).ready(function () {
     async function loadVehicles() {
         const params = new URLSearchParams({ page: String(currentPage), limit: "10" });
         const status = $("#filterConsVehicleStatus").val();
-        const brand = $("#filterConsVehicleBrand").val().trim();
+        const search = $("#filterConsVehicleSearch").val().trim();
         const fuel = $("#filterConsVehicleFuel").val();
         const transmission = $("#filterConsVehicleTransmission").val();
 
         if (status) params.set("status", status);
-        if (brand) params.set("brand", brand);
+        if (search) params.set("search", search);
         if (fuel) params.set("fuel_type", fuel);
         if (transmission) params.set("transmission", transmission);
 
@@ -39,7 +39,7 @@ $(document).ready(function () {
     function renderVehiclesTable(vehicles) {
         const $tbody = $("#consultantVehiclesTableBody");
         if (!vehicles.length) {
-            $tbody.html('<tr><td colspan="8" class="text-center text-muted py-4">No vehicles found.</td></tr>');
+            $tbody.html('<tr><td colspan="9" class="text-center text-muted py-4">No vehicles found.</td></tr>');
             return;
         }
 
@@ -54,6 +54,7 @@ $(document).ready(function () {
                 <td>${escapeHtml(v.fuel_type)} / ${escapeHtml(v.transmission)}</td>
                 <td>${formatCurrency(v.expected_price)}</td>
                 <td>${renderStatusBadge(v.status)}</td>
+                <td>${formatDate(v.created_at)}</td>
                 <td class="text-end">
                     <button type="button" class="btn btn-outline-primary btn-sm view-cons-vehicle-btn" data-id="${v.id}">
                         <i class="fa-solid fa-eye me-1"></i>View
@@ -110,17 +111,7 @@ $(document).ready(function () {
                 return;
             }
 
-            const docsHtml = docs.length
-                ? docs
-                      .map(
-                          (d) =>
-                              `<li class="list-group-item d-flex justify-content-between align-items-center">
-                                  <span><strong>${escapeHtml(d.document_type)}</strong> - ${escapeHtml(d.original_filename)}</span>
-                                  <span class="text-muted small">${formatDate(d.uploaded_at)}</span>
-                               </li>`
-                      )
-                      .join("")
-                : '<li class="list-group-item text-muted">No documents uploaded yet.</li>';
+            const docsHtml = renderDocumentListHtml(docs);
 
             $("#consVehicleDetailsContent").html(`
                 <div class="row g-2 mb-3 small">

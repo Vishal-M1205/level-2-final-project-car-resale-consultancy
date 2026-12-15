@@ -217,8 +217,14 @@
                         </div>
                         <div class="mb-3">
                             <label for="loginPassword" class="form-label">Password</label>
-                            <input type="password" class="form-control" id="loginPassword" name="password"
-                                placeholder="Enter your password" required>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="loginPassword" name="password"
+                                    placeholder="Enter your password" required>
+                                <button type="button" class="btn btn-outline-secondary toggle-password-btn"
+                                    aria-label="Show password">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer border-0 pt-0 flex-column align-items-stretch gap-2">
@@ -259,8 +265,14 @@
                             </div>
                             <div class="col-md-6">
                                 <label for="signupPassword" class="form-label">Password</label>
-                                <input type="password" class="form-control" id="signupPassword" name="password"
-                                    minlength="8" maxlength="32" required>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="signupPassword" name="password"
+                                        minlength="8" maxlength="32" required>
+                                    <button type="button" class="btn btn-outline-secondary toggle-password-btn"
+                                        aria-label="Show password">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                </div>
                                 <div class="form-text">Min 8 chars with uppercase, lowercase, digit &amp; symbol.</div>
                             </div>
                             <div class="col-md-6">

@@ -7,6 +7,7 @@ from app.models.resale_transaction import (
 from app.models.user import User
 from app.models.vehicle import VEHICLE_STATUSES, Vehicle
 from app.models.vehicle_document import VehicleDocument
+from app.models.vehicle_image import VehicleImage
 from app.models.vehicle_inspection import (
     CONDITIONS,
     INSPECTION_STATUSES,
@@ -19,6 +20,7 @@ __all__ = [
     "User",
     "Vehicle",
     "VehicleDocument",
+    "VehicleImage",
     "VehicleInspection",
     "VehicleListing",
     "ResaleTransaction",

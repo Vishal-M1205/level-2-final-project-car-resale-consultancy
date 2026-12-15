@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.core.config import config
+from app.core.rate_limiter import limiter
 from app.core.security import create_access_token, hash_password
 from app.database.database import conn_url, get_db_connection
 from app.main import app
@@ -37,7 +38,7 @@ def _truncate_db():
     ) as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "TRUNCATE TABLE users, vehicles, vehicle_listings, vehicle_inspections, resale_transactions, vehicle_documents RESTART IDENTITY CASCADE;"
+                "TRUNCATE TABLE users, vehicles, vehicle_listings, vehicle_inspections, resale_transactions, vehicle_documents, vehicle_images RESTART IDENTITY CASCADE;"
             )
 
 
@@ -63,6 +64,14 @@ def mock_mailjet(monkeypatch):
         return None
 
     monkeypatch.setattr("app.services.email_service.EmailService.send_mail", fake_send_mail)
+
+
+@pytest.fixture(autouse=True)
+def disable_rate_limiter():
+    limiter.enabled = False
+    limiter.reset()
+    yield
+    limiter.enabled = True
 
 
 @pytest.fixture

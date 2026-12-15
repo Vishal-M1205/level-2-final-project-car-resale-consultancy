@@ -64,9 +64,9 @@
                             </select>
                         </div>
                         <div class="col-sm-6 col-md-3">
-                            <label class="form-label small text-muted mb-1">Brand</label>
-                            <input type="text" class="form-control form-control-sm" id="filterListingBrand"
-                                placeholder="e.g. Toyota">
+                            <label class="form-label small text-muted mb-1">Search</label>
+                            <input type="text" class="form-control form-control-sm" id="filterListingSearch"
+                                placeholder="Brand, model, or reg no">
                         </div>
                         <div class="col-sm-6 col-md-2">
                             <label class="form-label small text-muted mb-1">Min Price</label>
@@ -155,6 +155,24 @@
                         <button type="submit" class="btn btn-primary" id="editListingSubmitBtn">Save Changes</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Listing Details Modal -->
+    <div class="modal fade" id="adminListingDetailsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary-dark">Listing & Vehicle Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="adminListingDetailsContent">
+                    <p class="text-muted mb-0">Loading details...</p>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
             </div>
         </div>
     </div>

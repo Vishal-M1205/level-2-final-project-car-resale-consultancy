@@ -1,5 +1,5 @@
 import math
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from decimal import Decimal
 
 from sqlalchemy import and_, func, insert, or_, select, update
@@ -68,6 +68,16 @@ class ResaleTransactionRepository(ResaleTransactionInterface):
 
         if filters.status:
             conditions.append(ResaleTransaction.status == filters.status.upper())
+
+        if filters.from_date:
+            conditions.append(
+                ResaleTransaction.created_at >= datetime.combine(filters.from_date, time.min)
+            )
+
+        if filters.to_date:
+            conditions.append(
+                ResaleTransaction.created_at <= datetime.combine(filters.to_date, time.max)
+            )
 
         if role == "CUSTOMER" and user_id is not None:
             conditions.append(

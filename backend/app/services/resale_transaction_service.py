@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from fastapi import BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.exceptions import (
@@ -206,7 +207,10 @@ class ResaleTransactionService:
         }
 
     async def log_resale_transaction(
-        self, request: CreateResaleTransactionRequest, user: User
+        self,
+        request: CreateResaleTransactionRequest,
+        user: User,
+        background_tasks: BackgroundTasks | None = None,
     ) -> ResaleTransaction:
         """
         Records a completed resale deal and executes atomic multi-table state transitions:
@@ -288,11 +292,14 @@ class ResaleTransactionService:
                     transaction=transaction,
                     consultant=consultant,
                 )
-        if email_payload:
-            try:
-                await self.email_service.send_mail(email_payload)
-            except Exception:
-                pass
+        if self.email_service and email_payload:
+            if background_tasks is not None:
+                background_tasks.add_task(self.email_service.send_mail_safe, email_payload)
+            else:
+                try:
+                    await self.email_service.send_mail(email_payload)
+                except Exception:
+                    pass
 
         return transaction
 
@@ -309,6 +316,7 @@ class ResaleTransactionService:
         transaction_id: int,
         patch_data: ResaleTransactionPatchRequest,
         user: User,
+        background_tasks: BackgroundTasks | None = None,
     ) -> ResaleTransaction:
         """
         Updates transaction metadata or executes deal cancellation rollback:
@@ -372,10 +380,13 @@ class ResaleTransactionService:
                 update_data=update_dict,
             )
 
-        if email_payload:
-            try:
-                await self.email_service.send_mail(email_payload)
-            except Exception:
-                pass
+        if self.email_service and email_payload:
+            if background_tasks is not None:
+                background_tasks.add_task(self.email_service.send_mail_safe, email_payload)
+            else:
+                try:
+                    await self.email_service.send_mail(email_payload)
+                except Exception:
+                    pass
 
         return updated_tx

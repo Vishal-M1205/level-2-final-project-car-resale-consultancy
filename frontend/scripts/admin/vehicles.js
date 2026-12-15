@@ -8,13 +8,13 @@ $(document).ready(function () {
     async function loadVehicles() {
         const params = new URLSearchParams({ page: String(currentPage), limit: "10" });
         const status = $("#filterVehicleStatus").val();
-        const brand = $("#filterVehicleBrand").val().trim();
+        const search = $("#filterVehicleSearch").val().trim();
         const fuel = $("#filterVehicleFuel").val();
         const transmission = $("#filterVehicleTransmission").val();
         const sellerId = $("#filterVehicleSellerId").val().trim();
 
         if (status) params.set("status", status);
-        if (brand) params.set("brand", brand);
+        if (search) params.set("search", search);
         if (fuel) params.set("fuel_type", fuel);
         if (transmission) params.set("transmission", transmission);
         if (sellerId) params.set("seller_id", sellerId);
@@ -41,7 +41,7 @@ $(document).ready(function () {
     function renderVehiclesTable(vehicles) {
         const $tbody = $("#vehiclesTableBody");
         if (!vehicles.length) {
-            $tbody.html('<tr><td colspan="8" class="text-center text-muted py-4">No vehicles found.</td></tr>');
+            $tbody.html('<tr><td colspan="9" class="text-center text-muted py-4">No vehicles found.</td></tr>');
             return;
         }
 
@@ -69,6 +69,7 @@ $(document).ready(function () {
                     <td>${escapeHtml(v.fuel_type)} / ${escapeHtml(v.transmission)}</td>
                     <td>${formatCurrency(v.expected_price)}</td>
                     <td>${renderStatusBadge(v.status)}</td>
+                    <td>${formatDate(v.created_at)}</td>
                     <td class="text-end text-nowrap">
                         <button class="btn btn-outline-primary btn-sm view-vehicle-btn" data-id="${v.id}" title="View Details & Docs">
                             <i class="fa-solid fa-eye"></i>
@@ -137,17 +138,7 @@ $(document).ready(function () {
                 return;
             }
 
-            const docsHtml = docs.length
-                ? docs
-                      .map(
-                          (d) =>
-                              `<li class="list-group-item d-flex justify-content-between align-items-center">
-                                  <span><strong>${escapeHtml(d.document_type)}</strong> - ${escapeHtml(d.original_filename)}</span>
-                                  <span class="text-muted small">${formatDate(d.uploaded_at)}</span>
-                               </li>`
-                      )
-                      .join("")
-                : '<li class="list-group-item text-muted">No documents uploaded yet.</li>';
+            const docsHtml = renderDocumentListHtml(docs);
 
             const inspectionHtml = completedInsp
                 ? `
@@ -165,7 +156,24 @@ $(document).ready(function () {
                 </div>`
                 : "";
 
+            const imagesHtml =
+                v.images && v.images.length
+                    ? `<h6 class="fw-bold text-primary-dark mt-3">Car Photos</h6>
+                       <div class="row g-2 mb-3">
+                           ${v.images
+                               .map(
+                                   (img) =>
+                                       `<div class="col-6 col-md-4">
+                                            <img src="${API_BASE_URL}${escapeHtml(img.image_url)}" alt="${escapeHtml(img.original_filename)}"
+                                                class="img-fluid rounded border" style="height: 110px; width: 100%; object-fit: cover;">
+                                        </div>`
+                               )
+                               .join("")}
+                       </div>`
+                    : "";
+
             $("#vehicleDetailsContent").html(`
+                ${imagesHtml}
                 <div class="row g-2 mb-3 small">
                     <div class="col-md-6"><strong>Brand / Model:</strong> ${escapeHtml(v.brand)} ${escapeHtml(v.model)}</div>
                     <div class="col-md-6"><strong>Reg. Number:</strong> ${escapeHtml(v.registration_number)}</div>

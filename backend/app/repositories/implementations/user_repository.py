@@ -99,7 +99,13 @@ class UserRepository(UserInterface):
         sort_column = sort_column_map.get(sort_by, User.created_at)
         order_clause = sort_column.desc() if order == "desc" else sort_column.asc()
 
-        stmnt = select(User).where(where_clause).order_by(order_clause).limit(limit).offset(offset)
+        stmnt = (
+            select(User)
+            .where(where_clause)
+            .order_by(order_clause)
+            .limit(limit)
+            .offset(offset)
+        )
         rows = await self.session.execute(stmnt)
         users = list(rows.scalars().all())
 
@@ -127,6 +133,18 @@ class UserRepository(UserInterface):
 
     async def update_user(self, user_id: int, update_data: dict) -> User | None:
         update_data["updated_at"] = func.now()
-        stmnt = update(User).where(User.id == user_id).values(**update_data).returning(User)
+        stmnt = (
+            update(User).where(User.id == user_id).values(**update_data).returning(User)
+        )
+        result = await self.session.execute(stmnt)
+        return result.scalar_one_or_none()
+
+    async def get_active_admin_phone(self) -> str | None:
+        stmnt = (
+            select(User.phone)
+            .where(User.role == "ADMIN", User.is_active.is_(True))
+            .order_by(User.id.asc())
+            .limit(1)
+        )
         result = await self.session.execute(stmnt)
         return result.scalar_one_or_none()

@@ -66,9 +66,9 @@
                             </select>
                         </div>
                         <div class="col-sm-6 col-md-2">
-                            <label class="form-label small text-muted mb-1">Brand</label>
-                            <input type="text" class="form-control form-control-sm" id="filterVehicleBrand"
-                                placeholder="e.g. Maruti">
+                            <label class="form-label small text-muted mb-1">Search</label>
+                            <input type="text" class="form-control form-control-sm" id="filterVehicleSearch"
+                                placeholder="Brand, model, or reg no">
                         </div>
                         <div class="col-sm-6 col-md-2">
                             <label class="form-label small text-muted mb-1">Fuel</label>
@@ -92,7 +92,7 @@
                         </div>
                         <div class="col-sm-6 col-md-2">
                             <label class="form-label small text-muted mb-1">Seller ID</label>
-                            <input type="number" class="form-control form-control-sm" id="filterVehicleSellerId"
+                            <input type="number" class="form-control form-control-sm" id="filterVehicleSellerId" min="1"
                                 placeholder="ID">
                         </div>
                         <div class="col-sm-6 col-md-2 d-flex gap-2">
@@ -116,12 +116,13 @@
                                     <th>Fuel / Trans</th>
                                     <th>Expected Price</th>
                                     <th>Status</th>
+                                    <th>Submitted Date</th>
                                     <th class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="vehiclesTableBody">
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted py-4">Loading vehicles...</td>
+                                    <td colspan="9" class="text-center text-muted py-4">Loading vehicles...</td>
                                 </tr>
                             </tbody>
                         </table>

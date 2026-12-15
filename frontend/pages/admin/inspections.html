@@ -226,6 +226,40 @@
         </div>
     </div>
 
+    <!-- Admin Car Photos Modal -->
+    <div class="modal fade" id="adminInspImagesModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary-dark">Car Photos (Admin)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="adminInspImagesGallery" class="row g-3 mb-4">
+                        <div class="col-12 text-muted small">Loading photos...</div>
+                    </div>
+                    <form id="adminUploadInspImagesForm" class="border rounded p-3 bg-light">
+                        <input type="hidden" id="adminImagesInspId">
+                        <input type="hidden" id="adminImagesVehicleId">
+                        <h6 class="fw-bold text-primary-dark mb-2">Upload Car Photos</h6>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-9">
+                                <label class="form-label small">Select Images (JPG, PNG, WEBP, max 5MB each)</label>
+                                <input type="file" class="form-control form-control-sm" id="adminInspImagesInput"
+                                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple required>
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-primary btn-sm w-100" id="adminUploadInspImagesBtn">
+                                    <i class="fa-solid fa-upload me-1"></i>Upload
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="offcanvas offcanvas-start bg-dark text-white" tabindex="-1" id="mobileSidebar">
         <div class="offcanvas-header border-bottom border-secondary">
             <h5 class="offcanvas-title">Admin Panel</h5>

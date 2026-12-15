@@ -8,12 +8,12 @@ $(document).ready(function () {
     async function loadMarketplace() {
         const params = new URLSearchParams({ page: String(currentPage), limit: "9" });
         const status = $("#filterMarketStatus").val();
-        const brand = $("#filterMarketBrand").val().trim();
+        const search = $("#filterMarketSearch").val().trim();
         const minPrice = $("#filterMarketMinPrice").val().trim();
         const maxPrice = $("#filterMarketMaxPrice").val().trim();
 
         if (status) params.set("status", status);
-        if (brand) params.set("brand", brand);
+        if (search) params.set("search", search);
         if (minPrice) params.set("min_price", minPrice);
         if (maxPrice) params.set("max_price", maxPrice);
 
@@ -25,7 +25,7 @@ $(document).ready(function () {
                 return;
             }
             totalPages = data.total_pages || 1;
-            renderListingsGrid(data.listings || []);
+            renderListingsGrid(data.listings || [], data.admin_contact_phone);
             $("#marketplacePaginationInfo").text(
                 `Page ${data.page} of ${Math.max(totalPages, 1)} (${data.total_listings} cars)`
             );
@@ -36,7 +36,7 @@ $(document).ready(function () {
         }
     }
 
-    function renderListingsGrid(listings) {
+    function renderListingsGrid(listings, adminPhone = null) {
         const $grid = $("#marketplaceGrid");
         if (!listings.length) {
             $grid.html(
@@ -52,11 +52,17 @@ $(document).ready(function () {
                     ? `${escapeHtml(v.brand)} ${escapeHtml(v.model)} ${escapeHtml(v.variant || "")}`
                     : `Listing #${l.id}`;
                 const km = v.kilometers_driven !== undefined ? `${Number(v.kilometers_driven).toLocaleString("en-IN")} km` : "-";
+                const coverImg =
+                    v.images && v.images.length
+                        ? `<img src="${API_BASE_URL}${escapeHtml(v.images[0].image_url)}" alt="${title}"
+                               class="rounded mb-3" style="height: 180px; width: 100%; object-fit: cover;">`
+                        : "";
 
                 return `
                 <div class="col">
                     <div class="panel-card p-4 h-100 d-flex flex-column justify-content-between">
                         <div>
+                            ${coverImg}
                             <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                                 <h2 class="h6 fw-bold text-primary-dark mb-0">${title}</h2>
                                 ${renderStatusBadge(l.status)}
@@ -78,6 +84,14 @@ $(document).ready(function () {
                                 <i class="fa-solid fa-eye me-1"></i>Details
                             </button>
                         </div>
+                        ${
+                            adminPhone
+                                ? `<div class="mt-2 pt-2 border-top small text-muted">
+                                       <i class="fa-solid fa-phone text-primary me-1"></i>To buy or for queries, contact Admin:
+                                       <a href="tel:${escapeHtml(adminPhone)}" class="fw-semibold text-decoration-none">${escapeHtml(adminPhone)}</a>
+                                   </div>`
+                                : ""
+                        }
                     </div>
                 </div>`;
             })
@@ -126,7 +140,23 @@ $(document).ready(function () {
                 return;
             }
             const v = l.vehicle || {};
+            const galleryHtml =
+                v.images && v.images.length
+                    ? `<div class="row g-2 mb-3">
+                           ${v.images
+                               .map(
+                                   (img) =>
+                                       `<div class="col-6 col-md-4">
+                                            <img src="${API_BASE_URL}${escapeHtml(img.image_url)}" alt="${escapeHtml(img.original_filename)}"
+                                                class="img-fluid rounded border" style="height: 120px; width: 100%; object-fit: cover;">
+                                        </div>`
+                               )
+                               .join("")}
+                       </div>`
+                    : "";
+
             $("#listingDetailsContent").html(`
+                ${galleryHtml}
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div>
                         <h6 class="fw-bold text-primary-dark mb-1">${escapeHtml(v.brand || "")} ${escapeHtml(v.model || "")} ${escapeHtml(v.variant || "")}</h6>
@@ -147,6 +177,16 @@ $(document).ready(function () {
                     <div class="col-md-6"><strong>Seating Capacity:</strong> ${v.seating_capacity || "-"}</div>
                     <div class="col-12 mt-2"><strong>Listing Description:</strong><br>${escapeHtml(l.listing_description || "-")}</div>
                 </div>
+                ${
+                    l.admin_contact_phone
+                        ? `<div class="alert alert-info mt-3 mb-0 py-2 small d-flex align-items-center gap-2">
+                               <i class="fa-solid fa-phone"></i>
+                               <span>Interested in buying this car or have queries? Contact our Admin at
+                                   <a href="tel:${escapeHtml(l.admin_contact_phone)}" class="fw-bold text-decoration-none">${escapeHtml(l.admin_contact_phone)}</a>
+                               </span>
+                           </div>`
+                        : ""
+                }
             `);
         } catch {
             $("#listingDetailsContent").html('<p class="text-danger mb-0">Unable to reach server.</p>');

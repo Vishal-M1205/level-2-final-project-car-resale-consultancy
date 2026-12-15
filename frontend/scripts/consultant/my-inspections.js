@@ -66,6 +66,13 @@ $(document).ready(function () {
                        </button>`
                     : "";
 
+                const photosBtn =
+                    v.status === "submitted" && insp.status !== "CANCELLED"
+                        ? `<button type="button" class="btn btn-outline-info btn-sm photos-btn" data-id="${insp.id}" data-vehicle-id="${insp.vehicle_id}" title="Upload / Manage Photos">
+                               <i class="fa-solid fa-camera"></i>
+                           </button>`
+                        : "";
+
                 const unclaimBtn =
                     insp.status === "PENDING"
                         ? `<button type="button" class="btn btn-outline-warning btn-sm unclaim-btn" data-id="${insp.id}" title="Unclaim">
@@ -86,6 +93,7 @@ $(document).ready(function () {
                             <i class="fa-solid fa-eye"></i>
                         </button>
                         ${reportBtn}
+                        ${photosBtn}
                         ${unclaimBtn}
                     </td>
                 </tr>`;
@@ -134,9 +142,7 @@ $(document).ready(function () {
                 return;
             }
             const v = insp.vehicle || {};
-            const docs = (insp.documents || [])
-                .map((d) => `<span class="badge text-bg-light border me-1">${escapeHtml(d.document_type)}</span>`)
-                .join("") || "None";
+            const docs = renderDocumentBadgesHtml(insp.documents || []);
 
             $("#myInspDetailsContent").html(`
                 <div class="row g-2 small">
@@ -250,6 +256,113 @@ $(document).ready(function () {
             }
             toastr.success(data.message || "Inspection unclaimed.");
             loadMyInspections();
+        } catch {
+            toastr.error("Unable to reach server.");
+        }
+    });
+
+    async function loadInspectionPhotos(inspectionId, vehicleId) {
+        const $gallery = $("#inspImagesGallery");
+        $gallery.html('<div class="col-12 text-muted small">Loading photos...</div>');
+        try {
+            const res = await authFetch(API_ENDPOINTS.VEHICLES.IMAGES(vehicleId));
+            const images = await res.json().catch(() => []);
+            if (!res.ok) {
+                $gallery.html('<div class="col-12 text-danger small">Failed to load photos.</div>');
+                return;
+            }
+            if (!images.length) {
+                $gallery.html('<div class="col-12 text-muted small">No photos uploaded yet.</div>');
+                return;
+            }
+            $gallery.html(
+                images
+                    .map(
+                        (img) => `
+                    <div class="col-6 col-md-4">
+                        <div class="border rounded p-2 bg-white h-100 d-flex flex-column justify-content-between">
+                            <img src="${API_BASE_URL}${escapeHtml(img.image_url)}" alt="${escapeHtml(img.original_filename)}"
+                                class="img-fluid rounded mb-2" style="height: 130px; width: 100%; object-fit: cover;">
+                            <div class="d-flex justify-content-between align-items-center gap-1">
+                                <span class="small text-truncate text-muted">${escapeHtml(img.original_filename)}</span>
+                                <button type="button" class="btn btn-outline-danger btn-sm delete-insp-img-btn"
+                                    data-insp-id="${inspectionId}" data-img-id="${img.id}" data-vehicle-id="${vehicleId}">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>`
+                    )
+                    .join("")
+            );
+        } catch {
+            $gallery.html('<div class="col-12 text-danger small">Unable to reach server.</div>');
+        }
+    }
+
+    $(document).on("click", ".photos-btn", function () {
+        const inspId = $(this).data("id");
+        const vehicleId = $(this).data("vehicle-id");
+        $("#imagesInspectionId").val(inspId);
+        $("#imagesVehicleId").val(vehicleId);
+        $("#uploadInspImagesForm")[0].reset();
+        new bootstrap.Modal(document.getElementById("inspectionImagesModal")).show();
+        loadInspectionPhotos(inspId, vehicleId);
+    });
+
+    $("#uploadInspImagesForm").on("submit", function (e) {
+        e.preventDefault();
+        const inspId = $("#imagesInspectionId").val();
+        const vehicleId = $("#imagesVehicleId").val();
+        const files = document.getElementById("inspImagesInput").files;
+        if (!files || !files.length) {
+            toastr.error("Please select at least one image.");
+            return;
+        }
+        const formData = new FormData();
+        for (const f of files) {
+            formData.append("files", f);
+        }
+        const $btn = $("#uploadInspImagesBtn");
+        $btn.prop("disabled", true).text("Uploading...");
+
+        (async () => {
+            try {
+                const res = await authFetch(API_ENDPOINTS.INSPECTIONS.IMAGES(inspId), {
+                    method: "POST",
+                    body: formData,
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    toastr.error(extractErrorMessage(data, "Failed to upload images."));
+                    return;
+                }
+                document.getElementById("inspImagesInput").value = "";
+                toastr.success("Photos uploaded.");
+                loadInspectionPhotos(inspId, vehicleId);
+            } catch {
+                toastr.error("Unable to reach server.");
+            } finally {
+                $btn.prop("disabled", false).html('<i class="fa-solid fa-upload me-1"></i>Upload');
+            }
+        })();
+    });
+
+    $(document).on("click", ".delete-insp-img-btn", async function () {
+        const inspId = $(this).data("insp-id");
+        const imgId = $(this).data("img-id");
+        const vehicleId = $(this).data("vehicle-id");
+        try {
+            const res = await authFetch(API_ENDPOINTS.INSPECTIONS.DELETE_IMAGE(inspId, imgId), {
+                method: "DELETE",
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                toastr.error(extractErrorMessage(data, "Failed to delete photo."));
+                return;
+            }
+            toastr.success("Photo deleted.");
+            loadInspectionPhotos(inspId, vehicleId);
         } catch {
             toastr.error("Unable to reach server.");
         }

@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from fastapi import BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import DOCUMENT_TYPES
@@ -231,6 +232,7 @@ class VehicleService:
         vehicle_id: int,
         decision: VehicleDecisionRequest,
         admin_user: User,
+        background_tasks: BackgroundTasks | None = None,
     ) -> VehicleDecisionResponse:
         """
         Executes Admin lifecycle state transitions for a submitted vehicle:
@@ -404,10 +406,13 @@ class VehicleService:
 
         # Dispatch notification email outside the DB transaction to prevent external network failure rollbacks
         if self.email_service and email_payload:
-            try:
-                await self.email_service.send_mail(email_payload)
-            except Exception:
-                pass
+            if background_tasks is not None:
+                background_tasks.add_task(self.email_service.send_mail_safe, email_payload)
+            else:
+                try:
+                    await self.email_service.send_mail(email_payload)
+                except Exception:
+                    pass
 
         return response_data
 

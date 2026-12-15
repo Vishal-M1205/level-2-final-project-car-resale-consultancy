@@ -1,12 +1,25 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Query, Security, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    Query,
+    Request,
+    Security,
+    UploadFile,
+    status,
+)
 
 from app.api.dependencies.dependencies import (
     get_current_user,
     get_vehicle_document_service,
+    get_vehicle_image_service,
     get_vehicle_service,
 )
+from app.core.rate_limiter import limiter
 from app.schemas.vehicle import (
     VehicleDecisionRequest,
     VehicleDecisionResponse,
@@ -21,7 +34,9 @@ from app.schemas.vehicle_document import (
     VehicleDocumentDeleteResponse,
     VehicleDocumentResponse,
 )
+from app.schemas.vehicle_image import VehicleImageResponse
 from app.services.vehicle_document_service import VehicleDocumentService
+from app.services.vehicle_image_service import VehicleImageService
 from app.services.vehicle_service import VehicleService
 
 router = APIRouter(prefix="/api/vehicles", tags=["Vehicles"])
@@ -121,7 +136,9 @@ async def update_vehicle_details(
     summary="Upload or update a document for a vehicle",
     description="Upload document (RC, INSURANCE, PUC) for a submitted vehicle. Overwrites previous file if same type was uploaded.",
 )
+@limiter.limit("20/minute")
 async def upload_vehicle_document(
+    request: Request,
     vehicle_id: int,
     file: Annotated[UploadFile, File(description="Vehicle document in PDF format (max 5MB)")],
     document_type: Annotated[str, Form(description="Document type: RC, INSURANCE, or PUC")],
@@ -162,6 +179,21 @@ async def get_vehicle_documents(
     )
 
 
+@router.get(
+    "/{vehicle_id}/images",
+    response_model=list[VehicleImageResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Get uploaded photos for a vehicle",
+    description="Retrieve all uploaded images for a vehicle.",
+)
+async def get_vehicle_images(
+    vehicle_id: int,
+    service: Annotated[VehicleImageService, Depends(get_vehicle_image_service)],
+    current_user=Security(get_current_user, scopes=["vehicle:read_own"]),
+):
+    return await service.get_vehicle_images(vehicle_id=vehicle_id)
+
+
 @router.delete(
     "/{vehicle_id}/documents/{document_type}",
     response_model=VehicleDocumentDeleteResponse,
@@ -197,6 +229,7 @@ async def admin_vehicle_decision(
     vehicle_id: int,
     decision: VehicleDecisionRequest,
     service: Annotated[VehicleService, Depends(get_vehicle_service)],
+    background_tasks: BackgroundTasks,
     current_user=Security(get_current_user, scopes=["vehicle:update"]),
 ):
     """
@@ -209,6 +242,7 @@ async def admin_vehicle_decision(
         vehicle_id=vehicle_id,
         decision=decision,
         admin_user=current_user,
+        background_tasks=background_tasks,
     )
 
 

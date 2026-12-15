@@ -1,11 +1,16 @@
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from fastapi import BackgroundTasks
+from fastapi.security import SecurityScopes
 
+from app.api.dependencies.dependencies import get_current_user
+from app.core.security import create_access_token
 from app.exceptions import (
     ConflictException,
     ForbiddenException,
     NotFoundException,
+    UnauthorizedException,
 )
 from app.models.user import User
 from app.schemas.auth import Login, RegisterUser
@@ -191,3 +196,59 @@ async def test_register_user_succeeds_even_if_email_fails(mock_session):
     )
     result = await service.register_user(user_data)
     assert result.id == 11
+
+
+@pytest.mark.asyncio
+async def test_register_user_enqueues_background_task(mock_session):
+    mock_user_repo = AsyncMock()
+    mock_user_repo.get_user_by_email.return_value = None
+    mock_user_repo.get_user_by_phone.return_value = None
+    mock_user_repo.register_user.return_value = User(
+        id=12, name="Carol Doe", email="carol@example.com", phone="9876543218", role="CUSTOMER"
+    )
+    mock_email_service = MagicMock()
+    mock_bg_tasks = MagicMock(spec=BackgroundTasks)
+
+    service = AuthService(
+        session=mock_session,
+        user_repository=mock_user_repo,
+        email_service=mock_email_service,
+    )
+    user_data = RegisterUser(
+        name="Carol Doe",
+        email="carol@example.com",
+        password="Password@123",
+        phone="9876543218",
+        age=27,
+        gender="FEMALE",
+        address_line_1="123 Street",
+        district="Chennai",
+        state="Tamil Nadu",
+        pincode="600001",
+    )
+    result = await service.register_user(user_data, background_tasks=mock_bg_tasks)
+    assert result.id == 12
+    mock_bg_tasks.add_task.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_get_current_user_rejects_stale_role_token(mock_session):
+    stale_admin_token = create_access_token({"sub": "user@example.com", "role": "ADMIN"})
+
+    mock_user_repo = AsyncMock()
+    # DB role was changed to CUSTOMER after token was issued
+    mock_user_repo.get_user_by_email.return_value = User(
+        id=20,
+        email="user@example.com",
+        role="CUSTOMER",
+        is_active=True,
+    )
+
+    with pytest.raises(UnauthorizedException) as exc_info:
+        await get_current_user(
+            token=stale_admin_token,
+            security_scopes=SecurityScopes(scopes=["user:delete"]),
+            user_repository=mock_user_repo,
+            session=mock_session,
+        )
+    assert "role has changed" in str(exc_info.value.detail).lower()

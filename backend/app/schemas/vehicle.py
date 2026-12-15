@@ -5,17 +5,27 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.constants import FUEL_TYPES, TRANSMISSIONS
+from app.schemas.vehicle_image import VehicleImageResponse
 
 
 class VehicleSubmission(BaseModel):
     brand: str = Field(
-        min_length=2, max_length=50, description="Vehicle manufacturer brand", examples=["Toyota"]
+        min_length=2,
+        max_length=50,
+        description="Vehicle manufacturer brand",
+        examples=["Toyota"],
     )
     model: str = Field(
-        min_length=1, max_length=50, description="Vehicle model name", examples=["Camry"]
+        min_length=1,
+        max_length=50,
+        description="Vehicle model name",
+        examples=["Camry"],
     )
     variant: str | None = Field(
-        default=None, max_length=50, description="Vehicle variant or trim", examples=["Hybrid LE"]
+        default=None,
+        max_length=50,
+        description="Vehicle variant or trim",
+        examples=["Hybrid LE"],
     )
     registration_number: str = Field(
         min_length=4,
@@ -55,7 +65,9 @@ class VehicleSubmission(BaseModel):
         description="Detailed condition, accessories, and maintenance notes",
         examples=["Single owner, dealer serviced regularly."],
     )
-    seating_capacity: int = Field(ge=1, le=20, description="Total seating capacity", examples=[5])
+    seating_capacity: int = Field(
+        ge=1, le=20, description="Total seating capacity", examples=[5]
+    )
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -100,7 +112,10 @@ class VehicleUpdate(BaseModel):
         examples=["Camry"],
     )
     variant: str | None = Field(
-        default=None, max_length=50, description="Updated variant", examples=["Hybrid XLE"]
+        default=None,
+        max_length=50,
+        description="Updated variant",
+        examples=["Hybrid XLE"],
     )
     registration_number: str | None = Field(
         default=None,
@@ -180,10 +195,14 @@ class VehicleUpdate(BaseModel):
 
 class VehicleResponse(BaseModel):
     id: int = Field(description="Unique vehicle identifier", examples=[1])
-    seller_id: int = Field(description="ID of the user who submitted the vehicle", examples=[2])
+    seller_id: int = Field(
+        description="ID of the user who submitted the vehicle", examples=[2]
+    )
     brand: str = Field(description="Vehicle manufacturer brand", examples=["Toyota"])
     model: str = Field(description="Vehicle model", examples=["Camry"])
-    variant: str | None = Field(default=None, description="Vehicle variant", examples=["Hybrid LE"])
+    variant: str | None = Field(
+        default=None, description="Vehicle variant", examples=["Hybrid LE"]
+    )
     registration_number: str = Field(
         description="Standardized vehicle registration number", examples=["TN38AB1234"]
     )
@@ -192,7 +211,9 @@ class VehicleResponse(BaseModel):
     transmission: str = Field(description="Transmission type", examples=["AUTOMATIC"])
     kilometers_driven: int = Field(description="Kilometers driven", examples=[35000])
     ownership_count: int = Field(description="Number of owners", examples=[1])
-    expected_price: Decimal = Field(description="Expected price", examples=[Decimal("850000.00")])
+    expected_price: Decimal = Field(
+        description="Expected price", examples=[Decimal("850000.00")]
+    )
     description: str | None = Field(
         default=None,
         description="Vehicle notes and description",
@@ -204,6 +225,9 @@ class VehicleResponse(BaseModel):
         description="Current vehicle lifecycle status: submitted, approved, rejected, sold, deactivated",
         examples=["submitted"],
     )
+    images: list[VehicleImageResponse] = Field(
+        default=[], description="Uploaded vehicle images"
+    )
     created_at: datetime = Field(description="Creation timestamp")
     updated_at: datetime = Field(description="Last update timestamp")
 
@@ -211,13 +235,25 @@ class VehicleResponse(BaseModel):
 
 
 class VehicleFilterParams(BaseModel):
+    search: str | None = Field(
+        default=None,
+        description="Search keyword matching against brand, model, or registration number",
+        examples=["TN38AB1234"],
+    )
     seller_id: int | None = Field(
         default=None, description="Filter vehicles by seller ID", examples=[2]
+    )
+    registration_number: str | None = Field(
+        default=None,
+        description="Standardized vehicle registration number",
+        examples=["TN38AB1234"],
     )
     brand: str | None = Field(
         default=None, description="Filter by vehicle brand", examples=["Toyota"]
     )
-    model: str | None = Field(default=None, description="Filter by model", examples=["Camry"])
+    model: str | None = Field(
+        default=None, description="Filter by model", examples=["Camry"]
+    )
     fuel_type: str | None = Field(
         default=None, description="Filter by fuel type", examples=["PETROL"]
     )
@@ -237,7 +273,10 @@ class VehicleFilterParams(BaseModel):
         examples=[Decimal("1000000.00")],
     )
     min_year: int | None = Field(
-        default=None, ge=1900, description="Minimum manufacturing year filter", examples=[2018]
+        default=None,
+        ge=1900,
+        description="Minimum manufacturing year filter",
+        examples=[2018],
     )
     max_year: int | None = Field(
         default=None, description="Maximum manufacturing year filter", examples=[2024]
@@ -248,8 +287,12 @@ class VehicleFilterParams(BaseModel):
         examples=["submitted"],
     )
 
-    page: int = Field(default=1, ge=1, description="Page index (starts at 1)", examples=[1])
-    limit: int = Field(default=5, ge=1, le=50, description="Page size limit (max 50)", examples=[5])
+    page: int = Field(
+        default=1, ge=1, description="Page index (starts at 1)", examples=[1]
+    )
+    limit: int = Field(
+        default=5, ge=1, le=50, description="Page size limit (max 50)", examples=[5]
+    )
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -265,16 +308,21 @@ class VehicleFilterParams(BaseModel):
 
 
 class VehicleListResponse(BaseModel):
-    vehicles: list[VehicleResponse] = Field(description="List of vehicles on current page")
+    vehicles: list[VehicleResponse] = Field(
+        description="List of vehicles on current page"
+    )
     page: int = Field(description="Current page index", examples=[1])
     limit: int = Field(description="Vehicles per page", examples=[5])
     total_pages: int = Field(description="Total pages available", examples=[2])
-    total_vehicles: int = Field(description="Total matching vehicles count", examples=[8])
+    total_vehicles: int = Field(
+        description="Total matching vehicles count", examples=[8]
+    )
 
 
 class VehicleDecisionRequest(BaseModel):
     action: str = Field(
-        description="Must be 'APPROVED', 'REJECTED', or 'RESUBMIT'", examples=["APPROVED"]
+        description="Must be 'APPROVED', 'REJECTED', or 'RESUBMIT'",
+        examples=["APPROVED"],
     )
     rejection_reason: str | None = Field(
         default=None,
@@ -290,14 +338,18 @@ class VehicleDecisionRequest(BaseModel):
     def validate_action(cls, value: str) -> str:
         act = value.upper().strip()
         if act not in ("APPROVED", "REJECTED", "RESUBMIT"):
-            raise ValueError("Action must be either 'APPROVED', 'REJECTED', or 'RESUBMIT'")
+            raise ValueError(
+                "Action must be either 'APPROVED', 'REJECTED', or 'RESUBMIT'"
+            )
         return act
 
 
 class VehicleDecisionResponse(BaseModel):
     vehicle_id: int = Field(description="Vehicle identifier", examples=[1])
     status: str = Field(description="Updated vehicle status", examples=["approved"])
-    message: str = Field(description="Outcome message", examples=["Vehicle approved successfully."])
+    message: str = Field(
+        description="Outcome message", examples=["Vehicle approved successfully."]
+    )
     listing_id: int | None = Field(
         default=None, description="Listing ID created on approval", examples=[1]
     )
@@ -314,5 +366,6 @@ class VehicleDeleteResponse(BaseModel):
         description="Status after deletion ('deactivated')", examples=["deactivated"]
     )
     message: str = Field(
-        description="Confirmation message", examples=["Vehicle successfully deactivated."]
+        description="Confirmation message",
+        examples=["Vehicle successfully deactivated."],
     )

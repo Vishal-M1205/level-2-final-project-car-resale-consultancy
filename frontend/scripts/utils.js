@@ -177,7 +177,11 @@ const BOOTSTRAP_VALIDATION_CONFIG = {
         $(element).removeClass("is-invalid");
     },
     errorPlacement: function (error, element) {
-        error.insertAfter(element);
+        if (element.parent(".input-group").length) {
+            error.insertAfter(element.parent());
+        } else {
+            error.insertAfter(element);
+        }
     },
 };
 
@@ -242,4 +246,94 @@ function registerCommonValidators() {
         },
         "Age must be between 18 and 100 years."
     );
+}
+
+function getAssetUrl(path) {
+    if (!path) return "#";
+    if (/^https?:\/\//i.test(path)) return path;
+    const normalized = path.startsWith("/") ? path : `/${path}`;
+    return `${API_BASE_URL}${normalized}`;
+}
+
+function renderDocumentListHtml(docs, options = {}) {
+    if (!Array.isArray(docs) || !docs.length) {
+        return '<li class="list-group-item text-muted">No documents uploaded yet.</li>';
+    }
+
+    return docs
+        .map((d) => {
+            const viewUrl = escapeHtml(getAssetUrl(d.document_url));
+            const extraAction =
+                typeof options.renderExtraAction === "function" ? options.renderExtraAction(d) : "";
+            return `
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                    <div class="text-truncate">
+                        <strong class="text-primary-dark">${escapeHtml(d.document_type)}</strong>
+                        <span class="text-muted small ms-2">${escapeHtml(d.original_filename)}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <span class="text-muted small d-none d-sm-inline">${formatDate(d.uploaded_at)}</span>
+                        <a href="${viewUrl}" target="_blank" rel="noopener noreferrer"
+                           class="btn btn-outline-primary btn-sm" title="View ${escapeHtml(d.document_type)} PDF">
+                            <i class="fa-solid fa-eye me-1"></i>View
+                        </a>
+                        ${extraAction}
+                    </div>
+                </li>`;
+        })
+        .join("");
+}
+
+function renderDocumentBadgesHtml(docs) {
+    if (!Array.isArray(docs) || !docs.length) return "None";
+
+    return docs
+        .map((d) => {
+            const viewUrl = escapeHtml(getAssetUrl(d.document_url));
+            const title = escapeHtml(d.original_filename || d.document_type);
+            return `<a href="${viewUrl}" target="_blank" rel="noopener noreferrer"
+                       class="badge text-bg-light border text-decoration-none text-primary-dark me-1 mb-1"
+                       title="View ${title}">
+                        <i class="fa-solid fa-file-pdf text-danger me-1"></i>${escapeHtml(d.document_type)}
+                        <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
+                    </a>`;
+        })
+        .join("");
+}
+
+function renderVehicleImagesGalleryHtml(images) {
+    if (!Array.isArray(images) || !images.length) {
+        return '<p class="text-muted small mb-0">No photos uploaded yet.</p>';
+    }
+
+    const cards = images
+        .map((img) => {
+            const imgUrl = escapeHtml(getAssetUrl(img.image_url));
+            const altText = escapeHtml(img.original_filename || "Vehicle photo");
+            return `
+                <div class="col-6 col-md-4">
+                    <a href="${imgUrl}" target="_blank" rel="noopener noreferrer"
+                       class="d-block border rounded overflow-hidden bg-light text-decoration-none"
+                       title="View full image: ${altText}">
+                        <img src="${imgUrl}" alt="${altText}"
+                             class="w-100" style="height: 130px; object-fit: cover;">
+                    </a>
+                </div>`;
+        })
+        .join("");
+
+    return `<div class="row g-2">${cards}</div>`;
+}
+
+if (typeof $ !== "undefined") {
+    $(document).on("click", ".toggle-password-btn", function () {
+        const $btn = $(this);
+        const $input = $btn.closest(".input-group").find("input");
+        if (!$input.length) return;
+
+        const isPassword = $input.attr("type") === "password";
+        $input.attr("type", isPassword ? "text" : "password");
+        $btn.attr("aria-label", isPassword ? "Hide password" : "Show password");
+        $btn.find("i").toggleClass("fa-eye fa-eye-slash");
+    });
 }
