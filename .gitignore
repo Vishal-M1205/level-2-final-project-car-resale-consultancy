@@ -30,6 +30,7 @@ backend/uploads/*
 .pytest_cache/
 .coverage
 
+.ruff_cache
 
 scratch
 
